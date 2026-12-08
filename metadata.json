@@ -1,0 +1,8 @@
+{
+  "name": "Kalurahan Monggol — Saptosari, Gunungkidul",
+  "description": "Portal resmi Kalurahan Monggol, Kapanewon Saptosari, Kabupaten Gunungkidul, Daerah Istimewa Yogyakarta.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,17 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { handleRouteError, requireAdminSession } from '@/src/lib/server/routeHelpers';
+import { createUmkmServer } from '@/src/lib/server/villageServerRepo';
+import type { UmkmProduct } from '@/src/types/village';
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAdminSession(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const body = (await request.json()) as Partial<UmkmProduct>;
+    const created = await createUmkmServer(body, auth.mode, auth.token);
+    return NextResponse.json(created, { status: 201 });
+  } catch (err) {
+    return handleRouteError(err, 'Gagal menambahkan data UMKM.');
+  }
+}

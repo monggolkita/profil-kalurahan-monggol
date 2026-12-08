@@ -1,0 +1,35 @@
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000 -H 0.0.0.0",
+    "start": "node -e \"import('node:fs').then(async({existsSync})=>{const p=await import('node:path');const{pathToFileURL}=await import('node:url');const t=['./server.js','./.next/standalone/server.js','./dist/server.js'].find((f)=>existsSync(f));if(t){process.env.HOSTNAME||='0.0.0.0';process.env.PORT||='3000';await import(pathToFileURL(p.resolve(t)).href)}else{const{spawnSync}=await import('node:child_process');process.exit(spawnSync('npx',['next','start','-p',process.env.PORT||'3000','-H',process.env.HOSTNAME||'0.0.0.0'],{stdio:'inherit'}).status??1)}})\"",
+    "build": "rm -rf dist && NODE_ENV=production next build && node scripts/postbuild.mjs",
+    "clean": "rm -rf .next dist",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@vis.gl/react-google-maps": "^1.10.2",
+    "dotenv": "^17.2.3",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "next": "^16.5.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  }
+}
