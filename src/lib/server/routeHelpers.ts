@@ -1,6 +1,17 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import type { AdminUser } from '@/src/types/village';
 import { authenticateRequest } from './authServer';
+
+export function revalidatePublicSite(): void {
+  try {
+    revalidatePath('/', 'layout');
+    revalidatePath('/berita', 'layout');
+    revalidatePath('/api/village/public');
+  } catch {
+    // Ignore when executed outside Next request lifecycle
+  }
+}
 
 export async function requireAdminSession(
   request: NextRequest

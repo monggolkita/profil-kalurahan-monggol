@@ -1025,7 +1025,7 @@ var _s = __turbopack_context__.k.signature();
 ;
 ;
 ;
-const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, atau WebP. Maksimal 2 MB.' })=>{
+const ImageUploader = ({ label, value, onChange, onMediaCommitted, helperText = 'Format JPG, PNG, atau WebP. Maksimal 2 MB.' })=>{
     _s();
     const { authToken } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$VillageDataContext$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useVillageData"])();
     const inputRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
@@ -1056,12 +1056,14 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
         try {
             const uploaded = await (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$mediaUtils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["uploadImageAsset"])(file, authToken);
             setManualUrl(uploaded.url);
-            onChange({
+            const nextImage = {
                 ...value,
                 assetKey: undefined,
                 url: uploaded.url,
                 cloudinaryPublicId: uploaded.publicId
-            });
+            };
+            onChange(nextImage);
+            onMediaCommitted?.(nextImage);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Gagal mengunggah gambar.');
         } finally{
@@ -1069,6 +1071,29 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
             URL.revokeObjectURL(previewUrl);
             setLocalPreview(null);
             if (inputRef.current) inputRef.current.value = '';
+        }
+    };
+    const handleManualUrlChange = (raw)=>{
+        setManualUrl(raw);
+        const trimmed = raw.trim();
+        if (!trimmed) {
+            setError(null);
+            onChange({
+                ...value,
+                url: undefined,
+                cloudinaryPublicId: undefined,
+                assetKey: value.assetKey
+            });
+            return;
+        }
+        if ((0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$mediaUtils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["isSafeHttpUrl"])(trimmed)) {
+            setError(null);
+            onChange({
+                ...value,
+                assetKey: undefined,
+                url: trimmed,
+                cloudinaryPublicId: trimmed === value.url ? value.cloudinaryPublicId : undefined
+            });
         }
     };
     const handleManualUrlBlur = ()=>{
@@ -1108,12 +1133,14 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
             }
         }
         setManualUrl('');
-        onChange({
+        const clearedImage = {
             alt: value.alt,
             artworkTheme: value.artworkTheme || 'community',
             caption: value.caption,
             cloudinaryPublicId: undefined
-        });
+        };
+        onChange(clearedImage);
+        onMediaCommitted?.(clearedImage);
     };
     const hasImage = Boolean(localPreview || value.url || value.assetKey);
     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1127,7 +1154,7 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                         children: label
                     }, void 0, false, {
                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                        lineNumber: 129,
+                        lineNumber: 159,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1135,13 +1162,13 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                         children: helperText
                     }, void 0, false, {
                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                        lineNumber: 130,
+                        lineNumber: 160,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                lineNumber: 128,
+                lineNumber: 158,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1156,14 +1183,14 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                 className: "w-full h-full object-cover"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 136,
+                                lineNumber: 166,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)) : hasImage ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$MediaImage$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["MediaImage"], {
                                 image: value,
                                 className: "w-full h-full"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 142,
+                                lineNumber: 172,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                 className: "w-full h-full flex flex-col items-center justify-center text-[#777D78] p-4 text-center",
@@ -1173,7 +1200,7 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                         "aria-hidden": "true"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                        lineNumber: 145,
+                                        lineNumber: 175,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1181,13 +1208,13 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                         children: "Belum ada foto terpilih"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                        lineNumber: 146,
+                                        lineNumber: 176,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 144,
+                                lineNumber: 174,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             (uploading || deletingMedia) && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1195,13 +1222,13 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                 children: deletingMedia ? 'Menghapus media...' : 'Mengunggah gambar...'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 151,
+                                lineNumber: 181,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                        lineNumber: 134,
+                        lineNumber: 164,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1215,7 +1242,7 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                 className: "hidden"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 158,
+                                lineNumber: 188,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1233,20 +1260,20 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                                     "aria-hidden": "true"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                                    lineNumber: 175,
+                                                    lineNumber: 205,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                     children: "Ganti Gambar"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                                    lineNumber: 176,
+                                                    lineNumber: 206,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             ]
                                         }, void 0, true, {
                                             fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                            lineNumber: 174,
+                                            lineNumber: 204,
                                             columnNumber: 17
                                         }, ("TURBOPACK compile-time value", void 0)) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
                                             children: [
@@ -1255,25 +1282,25 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                                     "aria-hidden": "true"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                                    lineNumber: 180,
+                                                    lineNumber: 210,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                     children: "Unggah Gambar"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                                    lineNumber: 181,
+                                                    lineNumber: 211,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             ]
                                         }, void 0, true, {
                                             fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                            lineNumber: 179,
+                                            lineNumber: 209,
                                             columnNumber: 17
                                         }, ("TURBOPACK compile-time value", void 0))
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                        lineNumber: 167,
+                                        lineNumber: 197,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     hasImage && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1287,26 +1314,26 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                                 "aria-hidden": "true"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                                lineNumber: 193,
+                                                lineNumber: 223,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: "Hapus Foto"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                                lineNumber: 194,
+                                                lineNumber: 224,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                        lineNumber: 187,
+                                        lineNumber: 217,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 166,
+                                lineNumber: 196,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1316,25 +1343,25 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                         children: "Atau tempel tautan gambar (Cloudinary / HTTPS)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                        lineNumber: 200,
+                                        lineNumber: 230,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
                                         type: "text",
                                         value: manualUrl,
-                                        onChange: (e)=>setManualUrl(e.target.value),
+                                        onChange: (e)=>handleManualUrlChange(e.target.value),
                                         onBlur: handleManualUrlBlur,
                                         placeholder: "https://res.cloudinary.com/...",
                                         className: "w-full px-3 py-2 text-xs bg-white border border-[#252B28]/15 rounded-lg text-[#252B28] focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                        lineNumber: 203,
+                                        lineNumber: 233,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 199,
+                                lineNumber: 229,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1344,7 +1371,7 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                         children: "Teks alternatif gambar (Alt Text aksesibilitas)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                        lineNumber: 214,
+                                        lineNumber: 244,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1358,13 +1385,13 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                         className: "w-full px-3 py-2 text-xs bg-white border border-[#252B28]/15 rounded-lg text-[#252B28] focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                        lineNumber: 217,
+                                        lineNumber: 247,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 213,
+                                lineNumber: 243,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             error && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1373,25 +1400,25 @@ const ImageUploader = ({ label, value, onChange, helperText = 'Format JPG, PNG, 
                                 children: error
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                                lineNumber: 227,
+                                lineNumber: 257,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                        lineNumber: 157,
+                        lineNumber: 187,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/components/ImageUploader.tsx",
-                lineNumber: 133,
+                lineNumber: 163,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0))
         ]
     }, void 0, true, {
         fileName: "[project]/src/admin/components/ImageUploader.tsx",
-        lineNumber: 127,
+        lineNumber: 157,
         columnNumber: 5
     }, ("TURBOPACK compile-time value", void 0));
 };
@@ -1531,7 +1558,7 @@ const StatusPillAction = ({ status = 'draft', isPrototype = false, disabled = fa
             type: "button",
             disabled: disabled,
             onClick: onTogglePublish,
-            title: status === 'published' ? 'Klik untuk menarik ke Draf' : 'Klik untuk menerbitkan ke portal publik',
+            title: isLive ? 'Klik untuk menarik ke Draf' : 'Klik untuk menerbitkan ke portal publik',
             className: `text-[11px] font-semibold px-2.5 py-1 rounded-md transition-colors disabled:opacity-50 ${isLive ? 'bg-[#16A34A]/10 text-[#15803D] hover:bg-[#16A34A]/20' : status === 'published' && isPrototype ? 'bg-[#2563EB]/10 text-[#1D4ED8] hover:bg-[#2563EB]/20' : 'bg-[#D97706]/10 text-[#B45309] hover:bg-[#D97706]/20'}`,
             children: isLive ? 'Dipublikasikan' : status === 'published' && isPrototype ? 'Tersembunyi' : 'Draf'
         }, void 0, false, {
@@ -1729,8 +1756,9 @@ const GalleryModule = ({ onToast })=>{
     const handleTogglePublish = async (photo)=>{
         setTogglingId(photo.id);
         try {
-            const nextPublish = photo.status !== 'published';
-            await publishContent('gallery_photos', photo.id, nextPublish, false);
+            const isLive = photo.status === 'published' && !photo.isPrototype;
+            const nextPublish = !isLive;
+            await publishContent('gallery_photos', photo.id, nextPublish, nextPublish);
             onToast({
                 type: 'success',
                 text: nextPublish ? `Foto "${photo.title}" dipublikasikan.` : `Foto "${photo.title}" ditarik ke draf.`
@@ -1825,7 +1853,7 @@ const GalleryModule = ({ onToast })=>{
                                 children: "Galeri Dokumentasi"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 172,
+                                lineNumber: 173,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1833,13 +1861,13 @@ const GalleryModule = ({ onToast })=>{
                                 children: "Unggah, perbarui, atau hapus dokumentasi visual kegiatan masyarakat Kalurahan Monggol."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 173,
+                                lineNumber: 174,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 171,
+                        lineNumber: 172,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1852,26 +1880,26 @@ const GalleryModule = ({ onToast })=>{
                                 "aria-hidden": "true"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 182,
+                                lineNumber: 183,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                 children: "Unggah Foto Baru"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 183,
+                                lineNumber: 184,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 177,
+                        lineNumber: 178,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                lineNumber: 170,
+                lineNumber: 171,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             isFormOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -1886,7 +1914,7 @@ const GalleryModule = ({ onToast })=>{
                                 children: editingId ? 'Edit Foto Galeri' : 'Tambah Foto ke Galeri'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 193,
+                                lineNumber: 194,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1897,18 +1925,18 @@ const GalleryModule = ({ onToast })=>{
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                    lineNumber: 201,
+                                    lineNumber: 202,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 196,
+                                lineNumber: 197,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 192,
+                        lineNumber: 193,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ImageUploader$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ImageUploader"], {
@@ -1920,7 +1948,7 @@ const GalleryModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 205,
+                        lineNumber: 206,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1933,7 +1961,7 @@ const GalleryModule = ({ onToast })=>{
                                         children: "Judul Foto"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 213,
+                                        lineNumber: 214,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1948,13 +1976,13 @@ const GalleryModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 216,
+                                        lineNumber: 217,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 212,
+                                lineNumber: 213,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1964,7 +1992,7 @@ const GalleryModule = ({ onToast })=>{
                                         children: "Kategori Dokumentasi"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 227,
+                                        lineNumber: 228,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -1979,18 +2007,18 @@ const GalleryModule = ({ onToast })=>{
                                                 children: c
                                             }, c, false, {
                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                lineNumber: 238,
+                                                lineNumber: 239,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)))
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 230,
+                                        lineNumber: 231,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 226,
+                                lineNumber: 227,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2000,7 +2028,7 @@ const GalleryModule = ({ onToast })=>{
                                         children: "Tanggal / Keterangan Waktu"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 246,
+                                        lineNumber: 247,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -2013,13 +2041,13 @@ const GalleryModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 249,
+                                        lineNumber: 250,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 245,
+                                lineNumber: 246,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2029,7 +2057,7 @@ const GalleryModule = ({ onToast })=>{
                                         children: "Sumber / Fotografer"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 258,
+                                        lineNumber: 259,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -2042,19 +2070,19 @@ const GalleryModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 261,
+                                        lineNumber: 262,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 257,
+                                lineNumber: 258,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 211,
+                        lineNumber: 212,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2064,7 +2092,7 @@ const GalleryModule = ({ onToast })=>{
                                 children: "Deskripsi Singkat Foto"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 271,
+                                lineNumber: 272,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -2078,13 +2106,13 @@ const GalleryModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 274,
+                                lineNumber: 275,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 270,
+                        lineNumber: 271,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$PublishBadgeControl$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PublishFormControls"], {
@@ -2100,7 +2128,7 @@ const GalleryModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 283,
+                        lineNumber: 284,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2113,7 +2141,7 @@ const GalleryModule = ({ onToast })=>{
                                 children: "Batal"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 291,
+                                lineNumber: 292,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -2123,19 +2151,19 @@ const GalleryModule = ({ onToast })=>{
                                 children: saving ? 'Menyimpan...' : editingId ? 'Perbarui Foto' : 'Simpan ke Galeri'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 298,
+                                lineNumber: 299,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 290,
+                        lineNumber: 291,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                lineNumber: 188,
+                lineNumber: 189,
                 columnNumber: 9
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2152,7 +2180,7 @@ const GalleryModule = ({ onToast })=>{
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 312,
+                                lineNumber: 313,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2162,7 +2190,7 @@ const GalleryModule = ({ onToast })=>{
                                         className: "w-4 h-4 text-[#777D78] absolute left-3 top-1/2 -translate-y-1/2"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 316,
+                                        lineNumber: 317,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -2173,19 +2201,19 @@ const GalleryModule = ({ onToast })=>{
                                         className: "w-full pl-9 pr-3 py-2 text-xs bg-[#F7F6F0] border border-[#252B28]/10 rounded-lg focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 317,
+                                        lineNumber: 318,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 315,
+                                lineNumber: 316,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 311,
+                        lineNumber: 312,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2202,12 +2230,12 @@ const GalleryModule = ({ onToast })=>{
                                                     className: "w-full h-full"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                    lineNumber: 335,
+                                                    lineNumber: 336,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                lineNumber: 334,
+                                                lineNumber: 335,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2222,7 +2250,7 @@ const GalleryModule = ({ onToast })=>{
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                        lineNumber: 338,
+                                                        lineNumber: 339,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h4", {
@@ -2230,7 +2258,7 @@ const GalleryModule = ({ onToast })=>{
                                                         children: photo.title
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                        lineNumber: 341,
+                                                        lineNumber: 342,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -2238,19 +2266,19 @@ const GalleryModule = ({ onToast })=>{
                                                         children: photo.caption
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                        lineNumber: 344,
+                                                        lineNumber: 345,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                lineNumber: 337,
+                                                lineNumber: 338,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 333,
+                                        lineNumber: 334,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2263,7 +2291,7 @@ const GalleryModule = ({ onToast })=>{
                                                 onTogglePublish: ()=>void handleTogglePublish(photo)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                lineNumber: 348,
+                                                lineNumber: 349,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -2279,20 +2307,20 @@ const GalleryModule = ({ onToast })=>{
                                                                 "aria-hidden": "true"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                                lineNumber: 360,
+                                                                lineNumber: 361,
                                                                 columnNumber: 21
                                                             }, ("TURBOPACK compile-time value", void 0)),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                                 children: "Edit"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                                lineNumber: 361,
+                                                                lineNumber: 362,
                                                                 columnNumber: 21
                                                             }, ("TURBOPACK compile-time value", void 0))
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                        lineNumber: 355,
+                                                        lineNumber: 356,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -2305,49 +2333,49 @@ const GalleryModule = ({ onToast })=>{
                                                                 "aria-hidden": "true"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                                lineNumber: 368,
+                                                                lineNumber: 369,
                                                                 columnNumber: 21
                                                             }, ("TURBOPACK compile-time value", void 0)),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                                 children: "Hapus"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                                lineNumber: 369,
+                                                                lineNumber: 370,
                                                                 columnNumber: 21
                                                             }, ("TURBOPACK compile-time value", void 0))
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                        lineNumber: 363,
+                                                        lineNumber: 364,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                                lineNumber: 354,
+                                                lineNumber: 355,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                        lineNumber: 347,
+                                        lineNumber: 348,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, photo.id, true, {
                                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                                lineNumber: 329,
+                                lineNumber: 330,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)))
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                        lineNumber: 327,
+                        lineNumber: 328,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                lineNumber: 310,
+                lineNumber: 311,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ConfirmDeleteModal$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ConfirmDeleteModal"], {
@@ -2359,13 +2387,13 @@ const GalleryModule = ({ onToast })=>{
                 onCancel: ()=>setDeleteTarget(null)
             }, void 0, false, {
                 fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-                lineNumber: 378,
+                lineNumber: 379,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0))
         ]
     }, void 0, true, {
         fileName: "[project]/src/admin/modules/GalleryModule.tsx",
-        lineNumber: 169,
+        lineNumber: 170,
         columnNumber: 5
     }, ("TURBOPACK compile-time value", void 0));
 };
@@ -3580,8 +3608,9 @@ const NewsModule = ({ onToast })=>{
     const handleTogglePublish = async (item)=>{
         setTogglingId(item.id);
         try {
-            const nextPublish = item.status !== 'published';
-            await publishContent('news_articles', item.id, nextPublish, false);
+            const isLive = item.status === 'published' && !item.isPrototype;
+            const nextPublish = !isLive;
+            await publishContent('news_articles', item.id, nextPublish, nextPublish);
             onToast({
                 type: 'success',
                 text: nextPublish ? `Berita "${item.title}" diterbitkan.` : `Berita "${item.title}" ditarik ke draf.`
@@ -3676,7 +3705,7 @@ const NewsModule = ({ onToast })=>{
                                 children: "Berita & Pengumuman"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 197,
+                                lineNumber: 198,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -3684,13 +3713,13 @@ const NewsModule = ({ onToast })=>{
                                 children: "Kelola berita kegiatan dan pengumuman resmi dengan status Draf atau Dipublikasikan."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 198,
+                                lineNumber: 199,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 196,
+                        lineNumber: 197,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -3703,26 +3732,26 @@ const NewsModule = ({ onToast })=>{
                                 "aria-hidden": "true"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 207,
+                                lineNumber: 208,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                 children: "Tambah Berita"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 208,
+                                lineNumber: 209,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 202,
+                        lineNumber: 203,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                lineNumber: 195,
+                lineNumber: 196,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             isFormOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -3737,7 +3766,7 @@ const NewsModule = ({ onToast })=>{
                                 children: editingId ? 'Edit Berita / Pengumuman' : 'Tulis Berita / Pengumuman Baru'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 219,
+                                lineNumber: 220,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -3749,18 +3778,18 @@ const NewsModule = ({ onToast })=>{
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 228,
+                                    lineNumber: 229,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 222,
+                                lineNumber: 223,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 218,
+                        lineNumber: 219,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -3774,7 +3803,7 @@ const NewsModule = ({ onToast })=>{
                                         children: "Judul Berita / Pengumuman"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 234,
+                                        lineNumber: 235,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -3786,13 +3815,13 @@ const NewsModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 237,
+                                        lineNumber: 238,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 233,
+                                lineNumber: 234,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -3802,7 +3831,7 @@ const NewsModule = ({ onToast })=>{
                                         children: "Slug URL Otomatis"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 248,
+                                        lineNumber: 249,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -3816,13 +3845,13 @@ const NewsModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 bg-[#F7F6F0] border border-[#252B28]/15 rounded-lg text-xs font-mono focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 251,
+                                        lineNumber: 252,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 247,
+                                lineNumber: 248,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -3835,7 +3864,7 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Jenis"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 262,
+                                                lineNumber: 263,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -3851,7 +3880,7 @@ const NewsModule = ({ onToast })=>{
                                                         children: "Berita"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                        lineNumber: 270,
+                                                        lineNumber: 271,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
@@ -3859,19 +3888,19 @@ const NewsModule = ({ onToast })=>{
                                                         children: "Pengumuman"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                        lineNumber: 271,
+                                                        lineNumber: 272,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 265,
+                                                lineNumber: 266,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 261,
+                                        lineNumber: 262,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -3881,7 +3910,7 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Kategori"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 276,
+                                                lineNumber: 277,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -3896,24 +3925,24 @@ const NewsModule = ({ onToast })=>{
                                                         children: c
                                                     }, c, false, {
                                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                        lineNumber: 285,
+                                                        lineNumber: 286,
                                                         columnNumber: 21
                                                     }, ("TURBOPACK compile-time value", void 0)))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 279,
+                                                lineNumber: 280,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 275,
+                                        lineNumber: 276,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 260,
+                                lineNumber: 261,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -3923,7 +3952,7 @@ const NewsModule = ({ onToast })=>{
                                         children: "Label Tanggal Tampilan"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 294,
+                                        lineNumber: 295,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -3936,13 +3965,13 @@ const NewsModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 297,
+                                        lineNumber: 298,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 293,
+                                lineNumber: 294,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -3955,7 +3984,7 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Tanggal Terbit Resmi (Opsional)"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 307,
+                                                lineNumber: 308,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -3968,13 +3997,13 @@ const NewsModule = ({ onToast })=>{
                                                 className: "w-full px-3 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 310,
+                                                lineNumber: 311,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 306,
+                                        lineNumber: 307,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -3984,7 +4013,7 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Penulis / Sumber"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 328,
+                                                lineNumber: 329,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -3997,25 +4026,25 @@ const NewsModule = ({ onToast })=>{
                                                 className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 331,
+                                                lineNumber: 332,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 327,
+                                        lineNumber: 328,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 305,
+                                lineNumber: 306,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 232,
+                        lineNumber: 233,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$PublishBadgeControl$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PublishFormControls"], {
@@ -4031,7 +4060,7 @@ const NewsModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 341,
+                        lineNumber: 342,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ImageUploader$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ImageUploader"], {
@@ -4043,7 +4072,7 @@ const NewsModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 348,
+                        lineNumber: 349,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4053,7 +4082,7 @@ const NewsModule = ({ onToast })=>{
                                 children: "Keterangan / Caption Foto Thumbnail (Opsional)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 355,
+                                lineNumber: 356,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -4070,13 +4099,13 @@ const NewsModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 358,
+                                lineNumber: 359,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 354,
+                        lineNumber: 355,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4086,7 +4115,7 @@ const NewsModule = ({ onToast })=>{
                                 children: "Ringkasan Singkat (Excerpt)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 373,
+                                lineNumber: 374,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -4101,13 +4130,13 @@ const NewsModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 376,
+                                lineNumber: 377,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 372,
+                        lineNumber: 373,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4117,7 +4146,7 @@ const NewsModule = ({ onToast })=>{
                                 children: "Isi Berita (Pisahkan paragraf dengan baris kosong)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 387,
+                                lineNumber: 388,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -4129,13 +4158,13 @@ const NewsModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 390,
+                                lineNumber: 391,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 386,
+                        lineNumber: 387,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4154,20 +4183,20 @@ const NewsModule = ({ onToast })=>{
                                         "aria-hidden": "true"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 414,
+                                        lineNumber: 415,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                         children: "Pratinjau Konten"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 415,
+                                        lineNumber: 416,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 401,
+                                lineNumber: 402,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4180,7 +4209,7 @@ const NewsModule = ({ onToast })=>{
                                         children: "Batal"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 419,
+                                        lineNumber: 420,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -4190,25 +4219,25 @@ const NewsModule = ({ onToast })=>{
                                         children: saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Berita'
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 426,
+                                        lineNumber: 427,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 418,
+                                lineNumber: 419,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 400,
+                        lineNumber: 401,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                lineNumber: 214,
+                lineNumber: 215,
                 columnNumber: 9
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4239,12 +4268,12 @@ const NewsModule = ({ onToast })=>{
                                         children: tab.label
                                     }, tab.key, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 449,
+                                        lineNumber: 450,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 441,
+                                lineNumber: 442,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4254,7 +4283,7 @@ const NewsModule = ({ onToast })=>{
                                         className: "w-4 h-4 text-[#777D78] absolute left-3 top-1/2 -translate-y-1/2"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 465,
+                                        lineNumber: 466,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -4265,19 +4294,19 @@ const NewsModule = ({ onToast })=>{
                                         className: "w-full pl-9 pr-3 py-2 text-xs bg-[#F7F6F0] border border-[#252B28]/10 rounded-lg focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 466,
+                                        lineNumber: 467,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 464,
+                                lineNumber: 465,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 440,
+                        lineNumber: 441,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     filtered.length === 0 ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4288,7 +4317,7 @@ const NewsModule = ({ onToast })=>{
                                 children: "Belum ada berita yang cocok."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 478,
+                                lineNumber: 479,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -4296,13 +4325,13 @@ const NewsModule = ({ onToast })=>{
                                 children: "Tambahkan berita baru atau ubah kata kunci pencarian."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                lineNumber: 479,
+                                lineNumber: 480,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 477,
+                        lineNumber: 478,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                         className: "overflow-x-auto",
@@ -4318,7 +4347,7 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Judul & Jenis"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 488,
+                                                lineNumber: 489,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("th", {
@@ -4326,7 +4355,7 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Kategori"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 489,
+                                                lineNumber: 490,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("th", {
@@ -4334,7 +4363,7 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Tanggal"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 490,
+                                                lineNumber: 491,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("th", {
@@ -4342,7 +4371,7 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Status"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 491,
+                                                lineNumber: 492,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("th", {
@@ -4350,18 +4379,18 @@ const NewsModule = ({ onToast })=>{
                                                 children: "Aksi"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                lineNumber: 492,
+                                                lineNumber: 493,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 487,
+                                        lineNumber: 488,
                                         columnNumber: 17
                                     }, ("TURBOPACK compile-time value", void 0))
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 486,
+                                    lineNumber: 487,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0)),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("tbody", {
@@ -4377,7 +4406,7 @@ const NewsModule = ({ onToast })=>{
                                                             children: item.title
                                                         }, void 0, false, {
                                                             fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                            lineNumber: 499,
+                                                            lineNumber: 500,
                                                             columnNumber: 23
                                                         }, ("TURBOPACK compile-time value", void 0)),
                                                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4389,13 +4418,13 @@ const NewsModule = ({ onToast })=>{
                                                             ]
                                                         }, void 0, true, {
                                                             fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                            lineNumber: 500,
+                                                            lineNumber: 501,
                                                             columnNumber: 23
                                                         }, ("TURBOPACK compile-time value", void 0))
                                                     ]
                                                 }, void 0, true, {
                                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                    lineNumber: 498,
+                                                    lineNumber: 499,
                                                     columnNumber: 21
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("td", {
@@ -4403,7 +4432,7 @@ const NewsModule = ({ onToast })=>{
                                                     children: item.category
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                    lineNumber: 504,
+                                                    lineNumber: 505,
                                                     columnNumber: 21
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("td", {
@@ -4411,7 +4440,7 @@ const NewsModule = ({ onToast })=>{
                                                     children: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$mediaUtils$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["formatPublishedDate"])(item.publishedTimestamp, item.publishedAt)
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                    lineNumber: 507,
+                                                    lineNumber: 508,
                                                     columnNumber: 21
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("td", {
@@ -4423,12 +4452,12 @@ const NewsModule = ({ onToast })=>{
                                                         onTogglePublish: ()=>void handleTogglePublish(item)
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                        lineNumber: 511,
+                                                        lineNumber: 512,
                                                         columnNumber: 23
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                    lineNumber: 510,
+                                                    lineNumber: 511,
                                                     columnNumber: 21
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("td", {
@@ -4445,12 +4474,12 @@ const NewsModule = ({ onToast })=>{
                                                                     className: "w-4 h-4"
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                                    lineNumber: 526,
+                                                                    lineNumber: 527,
                                                                     columnNumber: 27
                                                                 }, ("TURBOPACK compile-time value", void 0))
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                                lineNumber: 520,
+                                                                lineNumber: 521,
                                                                 columnNumber: 25
                                                             }, ("TURBOPACK compile-time value", void 0)),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -4462,51 +4491,51 @@ const NewsModule = ({ onToast })=>{
                                                                     className: "w-4 h-4"
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                                    lineNumber: 534,
+                                                                    lineNumber: 535,
                                                                     columnNumber: 27
                                                                 }, ("TURBOPACK compile-time value", void 0))
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                                lineNumber: 528,
+                                                                lineNumber: 529,
                                                                 columnNumber: 25
                                                             }, ("TURBOPACK compile-time value", void 0))
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                        lineNumber: 519,
+                                                        lineNumber: 520,
                                                         columnNumber: 23
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                                    lineNumber: 518,
+                                                    lineNumber: 519,
                                                     columnNumber: 21
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             ]
                                         }, item.id, true, {
                                             fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                            lineNumber: 497,
+                                            lineNumber: 498,
                                             columnNumber: 19
                                         }, ("TURBOPACK compile-time value", void 0)))
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 495,
+                                    lineNumber: 496,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             ]
                         }, void 0, true, {
                             fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                            lineNumber: 485,
+                            lineNumber: 486,
                             columnNumber: 13
                         }, ("TURBOPACK compile-time value", void 0))
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                        lineNumber: 484,
+                        lineNumber: 485,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                lineNumber: 439,
+                lineNumber: 440,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             previewArticle && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4530,7 +4559,7 @@ const NewsModule = ({ onToast })=>{
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 559,
+                                    lineNumber: 560,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0)),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -4541,18 +4570,18 @@ const NewsModule = ({ onToast })=>{
                                         className: "w-4 h-4"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 567,
+                                        lineNumber: 568,
                                         columnNumber: 17
                                     }, ("TURBOPACK compile-time value", void 0))
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 562,
+                                    lineNumber: 563,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             ]
                         }, void 0, true, {
                             fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                            lineNumber: 558,
+                            lineNumber: 559,
                             columnNumber: 13
                         }, ("TURBOPACK compile-time value", void 0)),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4568,7 +4597,7 @@ const NewsModule = ({ onToast })=>{
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 571,
+                                    lineNumber: 572,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0)),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h3", {
@@ -4576,7 +4605,7 @@ const NewsModule = ({ onToast })=>{
                                     children: previewArticle.title
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 575,
+                                    lineNumber: 576,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0)),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4586,12 +4615,12 @@ const NewsModule = ({ onToast })=>{
                                         className: "w-full h-full"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                        lineNumber: 577,
+                                        lineNumber: 578,
                                         columnNumber: 17
                                     }, ("TURBOPACK compile-time value", void 0))
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 576,
+                                    lineNumber: 577,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0)),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -4599,7 +4628,7 @@ const NewsModule = ({ onToast })=>{
                                     children: previewArticle.excerpt
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 579,
+                                    lineNumber: 580,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0)),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4608,29 +4637,29 @@ const NewsModule = ({ onToast })=>{
                                             children: para
                                         }, i, false, {
                                             fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                            lineNumber: 582,
+                                            lineNumber: 583,
                                             columnNumber: 19
                                         }, ("TURBOPACK compile-time value", void 0)))
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                                    lineNumber: 580,
+                                    lineNumber: 581,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             ]
                         }, void 0, true, {
                             fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                            lineNumber: 570,
+                            lineNumber: 571,
                             columnNumber: 13
                         }, ("TURBOPACK compile-time value", void 0))
                     ]
                 }, void 0, true, {
                     fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                    lineNumber: 554,
+                    lineNumber: 555,
                     columnNumber: 11
                 }, ("TURBOPACK compile-time value", void 0))
             }, void 0, false, {
                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                lineNumber: 548,
+                lineNumber: 549,
                 columnNumber: 9
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ConfirmDeleteModal$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ConfirmDeleteModal"], {
@@ -4642,13 +4671,13 @@ const NewsModule = ({ onToast })=>{
                 onCancel: ()=>setDeleteTarget(null)
             }, void 0, false, {
                 fileName: "[project]/src/admin/modules/NewsModule.tsx",
-                lineNumber: 590,
+                lineNumber: 591,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0))
         ]
     }, void 0, true, {
         fileName: "[project]/src/admin/modules/NewsModule.tsx",
-        lineNumber: 194,
+        lineNumber: 195,
         columnNumber: 5
     }, ("TURBOPACK compile-time value", void 0));
 };
@@ -4767,8 +4796,9 @@ const OfficialsModule = ({ onToast })=>{
     const handleTogglePublish = async (person)=>{
         setTogglingId(person.id);
         try {
-            const nextPublish = person.status !== 'published';
-            await publishContent('officials', person.id, nextPublish, false);
+            const isLive = person.status === 'published' && !person.isPrototype;
+            const nextPublish = !isLive;
+            await publishContent('officials', person.id, nextPublish, nextPublish);
             onToast({
                 type: 'success',
                 text: nextPublish ? `${person.position} berhasil dipublikasikan.` : `${person.position} ditarik ke draf.`
@@ -4796,7 +4826,11 @@ const OfficialsModule = ({ onToast })=>{
             const payload = {
                 ...form,
                 initials: (form.initials.trim() || form.position.trim().slice(0, 2)).toUpperCase(),
-                photo: form.photo?.url ? form.photo : undefined
+                photo: form.photo?.url ? form.photo : {
+                    url: '',
+                    artworkTheme: 'official',
+                    alt: form.position.trim() || 'Foto perangkat kalurahan'
+                }
             };
             if (editingId) {
                 await updateOfficial(editingId, payload);
@@ -4853,7 +4887,7 @@ const OfficialsModule = ({ onToast })=>{
                                 children: "Pemerintahan & Perangkat (SOTK)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 163,
+                                lineNumber: 170,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -4861,13 +4895,13 @@ const OfficialsModule = ({ onToast })=>{
                                 children: "Kelola data Lurah, Carik, Kepala Urusan, Kepala Seksi, dan Dukuh Kalurahan Monggol."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 164,
+                                lineNumber: 171,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 162,
+                        lineNumber: 169,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -4880,26 +4914,26 @@ const OfficialsModule = ({ onToast })=>{
                                 "aria-hidden": "true"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 173,
+                                lineNumber: 180,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                 children: "Tambah Perangkat"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 174,
+                                lineNumber: 181,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 168,
+                        lineNumber: 175,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                lineNumber: 161,
+                lineNumber: 168,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             isFormOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -4914,7 +4948,7 @@ const OfficialsModule = ({ onToast })=>{
                                 children: editingId ? 'Edit Data Perangkat' : 'Tambah Perangkat Kalurahan'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 184,
+                                lineNumber: 191,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -4925,18 +4959,18 @@ const OfficialsModule = ({ onToast })=>{
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                    lineNumber: 192,
+                                    lineNumber: 199,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 187,
+                                lineNumber: 194,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 183,
+                        lineNumber: 190,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4949,7 +4983,7 @@ const OfficialsModule = ({ onToast })=>{
                                         children: "Nama Lengkap Perangkat"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 198,
+                                        lineNumber: 205,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -4964,13 +4998,13 @@ const OfficialsModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 201,
+                                        lineNumber: 208,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 197,
+                                lineNumber: 204,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4980,7 +5014,7 @@ const OfficialsModule = ({ onToast })=>{
                                         children: "Jabatan"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 212,
+                                        lineNumber: 219,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -4995,13 +5029,13 @@ const OfficialsModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 215,
+                                        lineNumber: 222,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 211,
+                                lineNumber: 218,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5011,7 +5045,7 @@ const OfficialsModule = ({ onToast })=>{
                                         children: "Unsur Struktur (SOTK)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 226,
+                                        lineNumber: 233,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -5026,18 +5060,18 @@ const OfficialsModule = ({ onToast })=>{
                                                 children: t
                                             }, t, false, {
                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                lineNumber: 235,
+                                                lineNumber: 242,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)))
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 229,
+                                        lineNumber: 236,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 225,
+                                lineNumber: 232,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5047,7 +5081,7 @@ const OfficialsModule = ({ onToast })=>{
                                         children: "Unit Kerja / Padukuhan"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 243,
+                                        lineNumber: 250,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -5061,19 +5095,19 @@ const OfficialsModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 246,
+                                        lineNumber: 253,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 242,
+                                lineNumber: 249,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 196,
+                        lineNumber: 203,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5083,7 +5117,7 @@ const OfficialsModule = ({ onToast })=>{
                                 children: "Ringkasan Tugas Pokok & Fungsi"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 257,
+                                lineNumber: 264,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -5096,13 +5130,13 @@ const OfficialsModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 260,
+                                lineNumber: 267,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 256,
+                        lineNumber: 263,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ImageUploader$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ImageUploader"], {
@@ -5117,7 +5151,7 @@ const OfficialsModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 268,
+                        lineNumber: 275,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$PublishBadgeControl$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PublishFormControls"], {
@@ -5133,7 +5167,7 @@ const OfficialsModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 274,
+                        lineNumber: 281,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5146,7 +5180,7 @@ const OfficialsModule = ({ onToast })=>{
                                 children: "Batal"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 282,
+                                lineNumber: 289,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -5156,19 +5190,19 @@ const OfficialsModule = ({ onToast })=>{
                                 children: saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Perangkat'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 289,
+                                lineNumber: 296,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 281,
+                        lineNumber: 288,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                lineNumber: 179,
+                lineNumber: 186,
                 columnNumber: 9
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5185,7 +5219,7 @@ const OfficialsModule = ({ onToast })=>{
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 302,
+                                lineNumber: 309,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5195,7 +5229,7 @@ const OfficialsModule = ({ onToast })=>{
                                         className: "w-4 h-4 text-[#777D78] absolute left-3 top-1/2 -translate-y-1/2"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 306,
+                                        lineNumber: 313,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -5206,19 +5240,19 @@ const OfficialsModule = ({ onToast })=>{
                                         className: "w-full pl-9 pr-3 py-2 text-xs bg-[#F7F6F0] border border-[#252B28]/10 rounded-lg focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 307,
+                                        lineNumber: 314,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                lineNumber: 305,
+                                lineNumber: 312,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 301,
+                        lineNumber: 308,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5235,7 +5269,7 @@ const OfficialsModule = ({ onToast })=>{
                                                 children: "Perangkat"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                lineNumber: 321,
+                                                lineNumber: 328,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("th", {
@@ -5243,7 +5277,7 @@ const OfficialsModule = ({ onToast })=>{
                                                 children: "Jabatan"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                lineNumber: 322,
+                                                lineNumber: 329,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("th", {
@@ -5251,7 +5285,7 @@ const OfficialsModule = ({ onToast })=>{
                                                 children: "Unsur"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                lineNumber: 323,
+                                                lineNumber: 330,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("th", {
@@ -5259,7 +5293,7 @@ const OfficialsModule = ({ onToast })=>{
                                                 children: "Status"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                lineNumber: 324,
+                                                lineNumber: 331,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("th", {
@@ -5267,18 +5301,18 @@ const OfficialsModule = ({ onToast })=>{
                                                 children: "Aksi"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                lineNumber: 325,
+                                                lineNumber: 332,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                        lineNumber: 320,
+                                        lineNumber: 327,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                    lineNumber: 319,
+                                    lineNumber: 326,
                                     columnNumber: 13
                                 }, ("TURBOPACK compile-time value", void 0)),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("tbody", {
@@ -5298,19 +5332,19 @@ const OfficialsModule = ({ onToast })=>{
                                                                     className: "w-full h-full"
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                    lineNumber: 335,
+                                                                    lineNumber: 342,
                                                                     columnNumber: 27
                                                                 }, ("TURBOPACK compile-time value", void 0))
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                lineNumber: 334,
+                                                                lineNumber: 341,
                                                                 columnNumber: 25
                                                             }, ("TURBOPACK compile-time value", void 0)) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                                                 className: "w-9 h-9 rounded-lg bg-[#EAECE2] text-[#234B38] flex items-center justify-center font-mono text-xs font-semibold shrink-0",
                                                                 children: person.initials
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                lineNumber: 338,
+                                                                lineNumber: 345,
                                                                 columnNumber: 25
                                                             }, ("TURBOPACK compile-time value", void 0)),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5320,7 +5354,7 @@ const OfficialsModule = ({ onToast })=>{
                                                                         children: person.namePlaceholder
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                        lineNumber: 343,
+                                                                        lineNumber: 350,
                                                                         columnNumber: 25
                                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -5328,24 +5362,24 @@ const OfficialsModule = ({ onToast })=>{
                                                                         children: person.unit
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                        lineNumber: 344,
+                                                                        lineNumber: 351,
                                                                         columnNumber: 25
                                                                     }, ("TURBOPACK compile-time value", void 0))
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                lineNumber: 342,
+                                                                lineNumber: 349,
                                                                 columnNumber: 23
                                                             }, ("TURBOPACK compile-time value", void 0))
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                        lineNumber: 332,
+                                                        lineNumber: 339,
                                                         columnNumber: 21
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                    lineNumber: 331,
+                                                    lineNumber: 338,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("td", {
@@ -5353,7 +5387,7 @@ const OfficialsModule = ({ onToast })=>{
                                                     children: person.position
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                    lineNumber: 348,
+                                                    lineNumber: 355,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("td", {
@@ -5361,7 +5395,7 @@ const OfficialsModule = ({ onToast })=>{
                                                     children: person.tier
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                    lineNumber: 349,
+                                                    lineNumber: 356,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("td", {
@@ -5373,12 +5407,12 @@ const OfficialsModule = ({ onToast })=>{
                                                         onTogglePublish: ()=>void handleTogglePublish(person)
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                        lineNumber: 351,
+                                                        lineNumber: 358,
                                                         columnNumber: 21
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                    lineNumber: 350,
+                                                    lineNumber: 357,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0)),
                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("td", {
@@ -5395,12 +5429,12 @@ const OfficialsModule = ({ onToast })=>{
                                                                     className: "w-4 h-4"
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                    lineNumber: 366,
+                                                                    lineNumber: 373,
                                                                     columnNumber: 25
                                                                 }, ("TURBOPACK compile-time value", void 0))
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                lineNumber: 360,
+                                                                lineNumber: 367,
                                                                 columnNumber: 23
                                                             }, ("TURBOPACK compile-time value", void 0)),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -5412,51 +5446,51 @@ const OfficialsModule = ({ onToast })=>{
                                                                     className: "w-4 h-4"
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                    lineNumber: 374,
+                                                                    lineNumber: 381,
                                                                     columnNumber: 25
                                                                 }, ("TURBOPACK compile-time value", void 0))
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                                lineNumber: 368,
+                                                                lineNumber: 375,
                                                                 columnNumber: 23
                                                             }, ("TURBOPACK compile-time value", void 0))
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                        lineNumber: 359,
+                                                        lineNumber: 366,
                                                         columnNumber: 21
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                                    lineNumber: 358,
+                                                    lineNumber: 365,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             ]
                                         }, person.id, true, {
                                             fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                            lineNumber: 330,
+                                            lineNumber: 337,
                                             columnNumber: 17
                                         }, ("TURBOPACK compile-time value", void 0)))
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                                    lineNumber: 328,
+                                    lineNumber: 335,
                                     columnNumber: 13
                                 }, ("TURBOPACK compile-time value", void 0))
                             ]
                         }, void 0, true, {
                             fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                            lineNumber: 318,
+                            lineNumber: 325,
                             columnNumber: 11
                         }, ("TURBOPACK compile-time value", void 0))
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                        lineNumber: 317,
+                        lineNumber: 324,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                lineNumber: 300,
+                lineNumber: 307,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ConfirmDeleteModal$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ConfirmDeleteModal"], {
@@ -5468,13 +5502,13 @@ const OfficialsModule = ({ onToast })=>{
                 onCancel: ()=>setDeleteTarget(null)
             }, void 0, false, {
                 fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-                lineNumber: 385,
+                lineNumber: 392,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0))
         ]
     }, void 0, true, {
         fileName: "[project]/src/admin/modules/OfficialsModule.tsx",
-        lineNumber: 160,
+        lineNumber: 167,
         columnNumber: 5
     }, ("TURBOPACK compile-time value", void 0));
 };
@@ -6070,8 +6104,9 @@ const PotentialsModule = ({ onToast })=>{
     const handleTogglePublish = async (item)=>{
         setTogglingId(item.id);
         try {
-            const nextPublish = item.status !== 'published';
-            await publishContent('potentials', item.id, nextPublish, false);
+            const isLive = item.status === 'published' && !item.isPrototype;
+            const nextPublish = !isLive;
+            await publishContent('potentials', item.id, nextPublish, nextPublish);
             onToast({
                 type: 'success',
                 text: nextPublish ? `Potensi "${item.title}" dipublikasikan.` : `Potensi "${item.title}" ditarik ke draf.`
@@ -6156,7 +6191,7 @@ const PotentialsModule = ({ onToast })=>{
                                 children: "Potensi Kalurahan"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 170,
+                                lineNumber: 171,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -6164,13 +6199,13 @@ const PotentialsModule = ({ onToast })=>{
                                 children: "Kelola informasi potensi pertanian, peternakan, ekonomi lokal, lingkungan, dan masyarakat."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 171,
+                                lineNumber: 172,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 169,
+                        lineNumber: 170,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6183,26 +6218,26 @@ const PotentialsModule = ({ onToast })=>{
                                 "aria-hidden": "true"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 180,
+                                lineNumber: 181,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                 children: "Tambah Potensi"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 181,
+                                lineNumber: 182,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 175,
+                        lineNumber: 176,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                lineNumber: 168,
+                lineNumber: 169,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             isFormOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -6217,7 +6252,7 @@ const PotentialsModule = ({ onToast })=>{
                                 children: editingId ? 'Edit Potensi Lokal' : 'Tambah Potensi Lokal'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 191,
+                                lineNumber: 192,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6228,18 +6263,18 @@ const PotentialsModule = ({ onToast })=>{
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                    lineNumber: 199,
+                                    lineNumber: 200,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 194,
+                                lineNumber: 195,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 190,
+                        lineNumber: 191,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6252,7 +6287,7 @@ const PotentialsModule = ({ onToast })=>{
                                         children: "Judul Potensi"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                        lineNumber: 205,
+                                        lineNumber: 206,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -6266,13 +6301,13 @@ const PotentialsModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                        lineNumber: 206,
+                                        lineNumber: 207,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 204,
+                                lineNumber: 205,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6282,7 +6317,7 @@ const PotentialsModule = ({ onToast })=>{
                                         children: "Kategori"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                        lineNumber: 216,
+                                        lineNumber: 217,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -6297,24 +6332,24 @@ const PotentialsModule = ({ onToast })=>{
                                                 children: c
                                             }, c, false, {
                                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                lineNumber: 225,
+                                                lineNumber: 226,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)))
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                        lineNumber: 217,
+                                        lineNumber: 218,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 215,
+                                lineNumber: 216,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 203,
+                        lineNumber: 204,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6324,7 +6359,7 @@ const PotentialsModule = ({ onToast })=>{
                                 children: "Keterangan Lokasi / Wilayah"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 234,
+                                lineNumber: 235,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -6337,13 +6372,13 @@ const PotentialsModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 235,
+                                lineNumber: 236,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 233,
+                        lineNumber: 234,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6353,7 +6388,7 @@ const PotentialsModule = ({ onToast })=>{
                                 children: "Deskripsi Singkat"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 244,
+                                lineNumber: 245,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -6366,13 +6401,13 @@ const PotentialsModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 245,
+                                lineNumber: 246,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 243,
+                        lineNumber: 244,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6382,7 +6417,7 @@ const PotentialsModule = ({ onToast })=>{
                                 children: "Deskripsi Lengkap"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 254,
+                                lineNumber: 255,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -6395,13 +6430,13 @@ const PotentialsModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 255,
+                                lineNumber: 256,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 253,
+                        lineNumber: 254,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6411,7 +6446,7 @@ const PotentialsModule = ({ onToast })=>{
                                 children: "Poin Unggulan (Satu poin per baris)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 264,
+                                lineNumber: 265,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -6421,13 +6456,13 @@ const PotentialsModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 267,
+                                lineNumber: 268,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 263,
+                        lineNumber: 264,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ImageUploader$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ImageUploader"], {
@@ -6439,7 +6474,7 @@ const PotentialsModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 275,
+                        lineNumber: 276,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$PublishBadgeControl$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PublishFormControls"], {
@@ -6455,7 +6490,7 @@ const PotentialsModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 281,
+                        lineNumber: 282,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6468,7 +6503,7 @@ const PotentialsModule = ({ onToast })=>{
                                 children: "Batal"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 289,
+                                lineNumber: 290,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6478,19 +6513,19 @@ const PotentialsModule = ({ onToast })=>{
                                 children: saving ? 'Menyimpan...' : 'Simpan Potensi'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 296,
+                                lineNumber: 297,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 288,
+                        lineNumber: 289,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                lineNumber: 186,
+                lineNumber: 187,
                 columnNumber: 9
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6507,7 +6542,7 @@ const PotentialsModule = ({ onToast })=>{
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 309,
+                                lineNumber: 310,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6517,7 +6552,7 @@ const PotentialsModule = ({ onToast })=>{
                                         className: "w-4 h-4 text-[#777D78] absolute left-3 top-1/2 -translate-y-1/2"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                        lineNumber: 311,
+                                        lineNumber: 312,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -6528,19 +6563,19 @@ const PotentialsModule = ({ onToast })=>{
                                         className: "w-full pl-9 pr-3 py-2 text-xs bg-[#F7F6F0] border border-[#252B28]/10 rounded-lg focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                        lineNumber: 312,
+                                        lineNumber: 313,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 310,
+                                lineNumber: 311,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 308,
+                        lineNumber: 309,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6558,12 +6593,12 @@ const PotentialsModule = ({ onToast })=>{
                                                     className: "w-full h-full"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                    lineNumber: 327,
+                                                    lineNumber: 328,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                lineNumber: 326,
+                                                lineNumber: 327,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6574,7 +6609,7 @@ const PotentialsModule = ({ onToast })=>{
                                                         children: item.category
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                        lineNumber: 330,
+                                                        lineNumber: 331,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6582,7 +6617,7 @@ const PotentialsModule = ({ onToast })=>{
                                                         children: item.title
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                        lineNumber: 331,
+                                                        lineNumber: 332,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6590,19 +6625,19 @@ const PotentialsModule = ({ onToast })=>{
                                                         children: item.locationNote
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                        lineNumber: 332,
+                                                        lineNumber: 333,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                lineNumber: 329,
+                                                lineNumber: 330,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                        lineNumber: 325,
+                                        lineNumber: 326,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6615,7 +6650,7 @@ const PotentialsModule = ({ onToast })=>{
                                                 onTogglePublish: ()=>void handleTogglePublish(item)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                lineNumber: 336,
+                                                lineNumber: 337,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6627,12 +6662,12 @@ const PotentialsModule = ({ onToast })=>{
                                                     className: "w-4 h-4"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                    lineNumber: 348,
+                                                    lineNumber: 349,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                lineNumber: 342,
+                                                lineNumber: 343,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6644,35 +6679,35 @@ const PotentialsModule = ({ onToast })=>{
                                                     className: "w-4 h-4"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                    lineNumber: 356,
+                                                    lineNumber: 357,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                                lineNumber: 350,
+                                                lineNumber: 351,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                        lineNumber: 335,
+                                        lineNumber: 336,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, item.id, true, {
                                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                                lineNumber: 324,
+                                lineNumber: 325,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)))
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                        lineNumber: 322,
+                        lineNumber: 323,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                lineNumber: 307,
+                lineNumber: 308,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ConfirmDeleteModal$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ConfirmDeleteModal"], {
@@ -6684,13 +6719,13 @@ const PotentialsModule = ({ onToast })=>{
                 onCancel: ()=>setDeleteTarget(null)
             }, void 0, false, {
                 fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-                lineNumber: 364,
+                lineNumber: 365,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0))
         ]
     }, void 0, true, {
         fileName: "[project]/src/admin/modules/PotentialsModule.tsx",
-        lineNumber: 167,
+        lineNumber: 168,
         columnNumber: 5
     }, ("TURBOPACK compile-time value", void 0));
 };
@@ -6813,18 +6848,26 @@ const ProfileModule = ({ onToast })=>{
         e.preventDefault();
         await persistProfile(form, true);
     };
-    const handleLurahPhotoChange = async (nextPhoto)=>{
-        const mediaChanged = nextPhoto.url !== form.lurahWelcome.photo.url || nextPhoto.assetKey !== form.lurahWelcome.photo.assetKey;
+    const handleLurahPhotoStateChange = (nextPhoto)=>{
+        setForm((prev)=>({
+                ...prev,
+                lurahWelcome: {
+                    ...prev.lurahWelcome,
+                    photo: nextPhoto
+                }
+            }));
+    };
+    const handleLurahPhotoCommitted = async (nextPhoto)=>{
         const nextForm = {
             ...form,
-            isPublished: mediaChanged ? true : form.isPublished,
+            isPublished: true,
             lurahWelcome: {
                 ...form.lurahWelcome,
                 photo: nextPhoto
             }
         };
         setForm(nextForm);
-        if (!mediaChanged || savingPhotoRef.current) return;
+        if (savingPhotoRef.current) return;
         savingPhotoRef.current = true;
         try {
             await persistProfile(nextForm, true, nextPhoto.url ? 'Foto Lurah berhasil diperbarui dan langsung tampil di website publik.' : 'Foto Lurah berhasil dihapus dan diperbarui di website publik.');
@@ -6847,7 +6890,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Profil Kalurahan"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 140,
+                                lineNumber: 146,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -6855,13 +6898,13 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Perbarui identitas wilayah, sejarah, batas geografis, visi misi, kontak kantor, dan sambutan Lurah."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 141,
+                                lineNumber: 147,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 139,
+                        lineNumber: 145,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6873,15 +6916,15 @@ const ProfileModule = ({ onToast })=>{
                                 onClick: ()=>void persistProfile(form, false),
                                 className: "inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg border border-[#252B28]/20 bg-white hover:bg-[#F7F6F0] text-[#234B38] text-sm font-medium transition-colors disabled:opacity-60",
                                 children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
-                                    children: "Simpan Draf"
+                                    children: "Simpan sebagai Draf"
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                    lineNumber: 152,
+                                    lineNumber: 158,
                                     columnNumber: 13
                                 }, ("TURBOPACK compile-time value", void 0))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 146,
+                                lineNumber: 152,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6894,32 +6937,32 @@ const ProfileModule = ({ onToast })=>{
                                         "aria-hidden": "true"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 159,
+                                        lineNumber: 165,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                         children: saving ? 'Menyimpan...' : 'Simpan & Publikasikan'
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 160,
+                                        lineNumber: 166,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 154,
+                                lineNumber: 160,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 145,
+                        lineNumber: 151,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                lineNumber: 138,
+                lineNumber: 144,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             !form.isPublished && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -6932,7 +6975,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Profil Kalurahan masih berstatus Draf"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 168,
+                                lineNumber: 174,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -6940,13 +6983,13 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Perubahan profil dan Foto Lurah baru akan tampil di website publik setelah diterbitkan."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 171,
+                                lineNumber: 177,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 167,
+                        lineNumber: 173,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -6960,26 +7003,26 @@ const ProfileModule = ({ onToast })=>{
                                 "aria-hidden": "true"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 181,
+                                lineNumber: 187,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                 children: "Terbitkan ke Publik Sekarang"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 182,
+                                lineNumber: 188,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 175,
+                        lineNumber: 181,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                lineNumber: 166,
+                lineNumber: 172,
                 columnNumber: 9
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("section", {
@@ -6993,7 +7036,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Status Publikasi & Catatan Pengelola"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 190,
+                                lineNumber: 196,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -7001,13 +7044,13 @@ const ProfileModule = ({ onToast })=>{
                                 children: form.isPublished ? 'Tampil di Portal Publik' : 'Draf (Disembunyikan)'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 193,
+                                lineNumber: 199,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 189,
+                        lineNumber: 195,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("label", {
@@ -7023,7 +7066,7 @@ const ProfileModule = ({ onToast })=>{
                                 className: "mt-1 w-4 h-4 accent-[#234B38] rounded"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 205,
+                                lineNumber: 211,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -7033,7 +7076,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Tampilkan Profil Kalurahan di Website Publik"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 212,
+                                        lineNumber: 218,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -7041,19 +7084,19 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Saat aktif, seluruh perubahan profil, sambutan, Foto Lurah, dan kontak kantor langsung tampil untuk pengunjung."
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 215,
+                                        lineNumber: 221,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 211,
+                                lineNumber: 217,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 204,
+                        lineNumber: 210,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7063,7 +7106,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Catatan Internal Pengelola (Tidak Tampil ke Publik)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 222,
+                                lineNumber: 228,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7077,19 +7120,19 @@ const ProfileModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 bg-[#F7F6F0] border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 225,
+                                lineNumber: 231,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 221,
+                        lineNumber: 227,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                lineNumber: 188,
+                lineNumber: 194,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("section", {
@@ -7100,7 +7143,7 @@ const ProfileModule = ({ onToast })=>{
                         children: "Identitas & Deskripsi Umum"
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 237,
+                        lineNumber: 243,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7113,7 +7156,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Nama Kalurahan"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 243,
+                                        lineNumber: 249,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7127,13 +7170,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 244,
+                                        lineNumber: 250,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 242,
+                                lineNumber: 248,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7143,7 +7186,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Semboyan / Tagline Hero"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 253,
+                                        lineNumber: 259,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7156,19 +7199,19 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 254,
+                                        lineNumber: 260,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 252,
+                                lineNumber: 258,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 241,
+                        lineNumber: 247,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7181,7 +7224,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Kapanewon"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 265,
+                                        lineNumber: 271,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7194,13 +7237,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 266,
+                                        lineNumber: 272,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 264,
+                                lineNumber: 270,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7210,7 +7253,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Kabupaten"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 274,
+                                        lineNumber: 280,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7223,13 +7266,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 275,
+                                        lineNumber: 281,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 273,
+                                lineNumber: 279,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7239,7 +7282,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Provinsi"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 283,
+                                        lineNumber: 289,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7252,19 +7295,19 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 284,
+                                        lineNumber: 290,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 282,
+                                lineNumber: 288,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 263,
+                        lineNumber: 269,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7274,7 +7317,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Deskripsi Umum Kalurahan"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 294,
+                                lineNumber: 300,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7287,13 +7330,13 @@ const ProfileModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 295,
+                                lineNumber: 301,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 293,
+                        lineNumber: 299,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7306,7 +7349,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Informasi Geografis"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 305,
+                                        lineNumber: 311,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7319,13 +7362,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 306,
+                                        lineNumber: 312,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 304,
+                                lineNumber: 310,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7335,7 +7378,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Gambaran Kawasan & Permukiman"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 314,
+                                        lineNumber: 320,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7348,19 +7391,19 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 315,
+                                        lineNumber: 321,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 313,
+                                lineNumber: 319,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 303,
+                        lineNumber: 309,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7374,7 +7417,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Batas Wilayah Kalurahan"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 326,
+                                        lineNumber: 332,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -7396,26 +7439,26 @@ const ProfileModule = ({ onToast })=>{
                                                 "aria-hidden": "true"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                                lineNumber: 337,
+                                                lineNumber: 343,
                                                 columnNumber: 15
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: "Tambah Batas"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                                lineNumber: 338,
+                                                lineNumber: 344,
                                                 columnNumber: 15
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 327,
+                                        lineNumber: 333,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 325,
+                                lineNumber: 331,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7443,7 +7486,7 @@ const ProfileModule = ({ onToast })=>{
                                                 className: "w-28 px-2.5 py-2 bg-white border border-[#252B28]/15 rounded-lg text-xs font-semibold text-[#234B38]"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                                lineNumber: 344,
+                                                lineNumber: 350,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7466,7 +7509,7 @@ const ProfileModule = ({ onToast })=>{
                                                 className: "flex-1 px-2.5 py-2 bg-white border border-[#252B28]/15 rounded-lg text-xs"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                                lineNumber: 355,
+                                                lineNumber: 361,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -7481,35 +7524,35 @@ const ProfileModule = ({ onToast })=>{
                                                     className: "w-3.5 h-3.5"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                                    lineNumber: 377,
+                                                    lineNumber: 383,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                                lineNumber: 366,
+                                                lineNumber: 372,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, idx, true, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 343,
+                                        lineNumber: 349,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 341,
+                                lineNumber: 347,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 324,
+                        lineNumber: 330,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                lineNumber: 236,
+                lineNumber: 242,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("section", {
@@ -7520,7 +7563,7 @@ const ProfileModule = ({ onToast })=>{
                         children: "Sejarah, Visi & Misi"
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 387,
+                        lineNumber: 393,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7530,7 +7573,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Ringkasan Sejarah (Tampil di Beranda)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 392,
+                                lineNumber: 398,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7543,13 +7586,13 @@ const ProfileModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 393,
+                                lineNumber: 399,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 391,
+                        lineNumber: 397,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7559,7 +7602,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Narasi Lengkap Sejarah (Pisahkan paragraf dengan baris kosong)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 402,
+                                lineNumber: 408,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7569,13 +7612,13 @@ const ProfileModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 405,
+                                lineNumber: 411,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 401,
+                        lineNumber: 407,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7585,7 +7628,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Visi Kalurahan"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 414,
+                                lineNumber: 420,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7599,13 +7642,13 @@ const ProfileModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 415,
+                                lineNumber: 421,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 413,
+                        lineNumber: 419,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7615,7 +7658,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Misi Kalurahan (Satu poin per baris)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 425,
+                                lineNumber: 431,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7625,19 +7668,19 @@ const ProfileModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 428,
+                                lineNumber: 434,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 424,
+                        lineNumber: 430,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                lineNumber: 386,
+                lineNumber: 392,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("section", {
@@ -7648,7 +7691,7 @@ const ProfileModule = ({ onToast })=>{
                         children: "Sambutan Lurah & Kontak Balai Kalurahan"
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 439,
+                        lineNumber: 445,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7661,7 +7704,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Nama Lurah"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 445,
+                                        lineNumber: 451,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7677,13 +7720,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 446,
+                                        lineNumber: 452,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 444,
+                                lineNumber: 450,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7693,7 +7736,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Jabatan"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 459,
+                                        lineNumber: 465,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7709,19 +7752,19 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 460,
+                                        lineNumber: 466,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 458,
+                                lineNumber: 464,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 443,
+                        lineNumber: 449,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7731,7 +7774,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Pesan Sambutan Utama"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 475,
+                                lineNumber: 481,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7747,13 +7790,13 @@ const ProfileModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 476,
+                                lineNumber: 482,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 474,
+                        lineNumber: 480,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7763,7 +7806,7 @@ const ProfileModule = ({ onToast })=>{
                                 children: "Paragraf Lanjutan Sambutan (Opsional, pisahkan dengan baris kosong)"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 490,
+                                lineNumber: 496,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -7774,13 +7817,13 @@ const ProfileModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 493,
+                                lineNumber: 499,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 489,
+                        lineNumber: 495,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7789,11 +7832,12 @@ const ProfileModule = ({ onToast })=>{
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ImageUploader$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ImageUploader"], {
                                 label: "Foto Lurah Monggol",
                                 value: form.lurahWelcome.photo,
-                                onChange: (nextPhoto)=>void handleLurahPhotoChange(nextPhoto),
+                                onChange: handleLurahPhotoStateChange,
+                                onMediaCommitted: (nextPhoto)=>void handleLurahPhotoCommitted(nextPhoto),
                                 helperText: "Otomatis tersimpan & tampil di portal publik setelah diunggah."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 503,
+                                lineNumber: 509,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7803,7 +7847,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Keterangan / Caption Foto Lurah (Opsional)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 510,
+                                        lineNumber: 517,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7823,19 +7867,19 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2 border border-[#252B28]/15 rounded-lg text-xs focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 513,
+                                        lineNumber: 520,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 509,
+                                lineNumber: 516,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 502,
+                        lineNumber: 508,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7849,7 +7893,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Alamat Balai Kalurahan"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 533,
+                                        lineNumber: 540,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7862,13 +7906,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 534,
+                                        lineNumber: 541,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 532,
+                                lineNumber: 539,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7879,7 +7923,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Jam Pelayanan Kantor"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 542,
+                                        lineNumber: 549,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7893,13 +7937,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 543,
+                                        lineNumber: 550,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 541,
+                                lineNumber: 548,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7909,7 +7953,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Telepon Kantor"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 552,
+                                        lineNumber: 559,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7925,13 +7969,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 553,
+                                        lineNumber: 560,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 551,
+                                lineNumber: 558,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7941,7 +7985,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Email Resmi"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 566,
+                                        lineNumber: 573,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7957,13 +8001,13 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 567,
+                                        lineNumber: 574,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 565,
+                                lineNumber: 572,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -7974,7 +8018,7 @@ const ProfileModule = ({ onToast })=>{
                                         children: "Website Resmi (Opsional)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 580,
+                                        lineNumber: 587,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -7991,31 +8035,31 @@ const ProfileModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                        lineNumber: 581,
+                                        lineNumber: 588,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                                lineNumber: 579,
+                                lineNumber: 586,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                        lineNumber: 531,
+                        lineNumber: 538,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-                lineNumber: 438,
+                lineNumber: 444,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0))
         ]
     }, void 0, true, {
         fileName: "[project]/src/admin/modules/ProfileModule.tsx",
-        lineNumber: 137,
+        lineNumber: 143,
         columnNumber: 5
     }, ("TURBOPACK compile-time value", void 0));
 };
@@ -8136,8 +8180,9 @@ const TourismModule = ({ onToast })=>{
     const handleTogglePublish = async (spot)=>{
         setTogglingId(spot.id);
         try {
-            const nextPublish = spot.status !== 'published';
-            await publishContent('tourism_spots', spot.id, nextPublish, false);
+            const isLive = spot.status === 'published' && !spot.isPrototype;
+            const nextPublish = !isLive;
+            await publishContent('tourism_spots', spot.id, nextPublish, nextPublish);
             onToast({
                 type: 'success',
                 text: nextPublish ? `Objek "${spot.title}" dipublikasikan.` : `Objek "${spot.title}" ditarik ke draf.`
@@ -8229,7 +8274,7 @@ const TourismModule = ({ onToast })=>{
                                 children: "Wisata & Budaya"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 175,
+                                lineNumber: 176,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -8237,13 +8282,13 @@ const TourismModule = ({ onToast })=>{
                                 children: "Kelola daftar daya tarik wisata alam, kegiatan tradisi budaya, foto, serta tautan Google Maps."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 176,
+                                lineNumber: 177,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 174,
+                        lineNumber: 175,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -8256,26 +8301,26 @@ const TourismModule = ({ onToast })=>{
                                 "aria-hidden": "true"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 185,
+                                lineNumber: 186,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                 children: "Tambah Objek Wisata"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 186,
+                                lineNumber: 187,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 180,
+                        lineNumber: 181,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                lineNumber: 173,
+                lineNumber: 174,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             isFormOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -8290,7 +8335,7 @@ const TourismModule = ({ onToast })=>{
                                 children: editingId ? 'Edit Wisata & Budaya' : 'Tambah Wisata & Budaya'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 196,
+                                lineNumber: 197,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -8301,18 +8346,18 @@ const TourismModule = ({ onToast })=>{
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                    lineNumber: 204,
+                                    lineNumber: 205,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 199,
+                                lineNumber: 200,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 195,
+                        lineNumber: 196,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8325,7 +8370,7 @@ const TourismModule = ({ onToast })=>{
                                         children: "Nama Lokasi / Kegiatan Budaya"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 210,
+                                        lineNumber: 211,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -8339,13 +8384,13 @@ const TourismModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 213,
+                                        lineNumber: 214,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 209,
+                                lineNumber: 210,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8355,7 +8400,7 @@ const TourismModule = ({ onToast })=>{
                                         children: "Kategori"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 223,
+                                        lineNumber: 224,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -8370,18 +8415,18 @@ const TourismModule = ({ onToast })=>{
                                                 children: c
                                             }, c, false, {
                                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                lineNumber: 232,
+                                                lineNumber: 233,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)))
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 224,
+                                        lineNumber: 225,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 222,
+                                lineNumber: 223,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8391,7 +8436,7 @@ const TourismModule = ({ onToast })=>{
                                         children: "Label Lokasi"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 240,
+                                        lineNumber: 241,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -8404,13 +8449,13 @@ const TourismModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 241,
+                                        lineNumber: 242,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 239,
+                                lineNumber: 240,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8420,7 +8465,7 @@ const TourismModule = ({ onToast })=>{
                                         children: "Tautan Google Maps (Opsional)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 250,
+                                        lineNumber: 251,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -8434,19 +8479,19 @@ const TourismModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 253,
+                                        lineNumber: 254,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 249,
+                                lineNumber: 250,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 208,
+                        lineNumber: 209,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8456,7 +8501,7 @@ const TourismModule = ({ onToast })=>{
                                 children: "Deskripsi Singkat"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 264,
+                                lineNumber: 265,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -8469,13 +8514,13 @@ const TourismModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 265,
+                                lineNumber: 266,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 263,
+                        lineNumber: 264,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8485,7 +8530,7 @@ const TourismModule = ({ onToast })=>{
                                 children: "Narasi Lengkap"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 274,
+                                lineNumber: 275,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -8498,13 +8543,13 @@ const TourismModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 275,
+                                lineNumber: 276,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 273,
+                        lineNumber: 274,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8517,7 +8562,7 @@ const TourismModule = ({ onToast })=>{
                                         children: "Daya Tarik Utama (Satu poin per baris)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 285,
+                                        lineNumber: 286,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -8527,13 +8572,13 @@ const TourismModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 288,
+                                        lineNumber: 289,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 284,
+                                lineNumber: 285,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8543,7 +8588,7 @@ const TourismModule = ({ onToast })=>{
                                         children: "Waktu Kunjungan Disarankan"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 296,
+                                        lineNumber: 297,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -8556,19 +8601,19 @@ const TourismModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 299,
+                                        lineNumber: 300,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 295,
+                                lineNumber: 296,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 283,
+                        lineNumber: 284,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ImageUploader$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ImageUploader"], {
@@ -8580,7 +8625,7 @@ const TourismModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 308,
+                        lineNumber: 309,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$PublishBadgeControl$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PublishFormControls"], {
@@ -8596,7 +8641,7 @@ const TourismModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 314,
+                        lineNumber: 315,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8609,7 +8654,7 @@ const TourismModule = ({ onToast })=>{
                                 children: "Batal"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 322,
+                                lineNumber: 323,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -8619,19 +8664,19 @@ const TourismModule = ({ onToast })=>{
                                 children: saving ? 'Menyimpan...' : 'Simpan Wisata'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 329,
+                                lineNumber: 330,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 321,
+                        lineNumber: 322,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                lineNumber: 191,
+                lineNumber: 192,
                 columnNumber: 9
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8648,7 +8693,7 @@ const TourismModule = ({ onToast })=>{
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 342,
+                                lineNumber: 343,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8658,7 +8703,7 @@ const TourismModule = ({ onToast })=>{
                                         className: "w-4 h-4 text-[#777D78] absolute left-3 top-1/2 -translate-y-1/2"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 344,
+                                        lineNumber: 345,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -8669,19 +8714,19 @@ const TourismModule = ({ onToast })=>{
                                         className: "w-full pl-9 pr-3 py-2 text-xs bg-[#F7F6F0] border border-[#252B28]/10 rounded-lg focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 345,
+                                        lineNumber: 346,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 343,
+                                lineNumber: 344,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 341,
+                        lineNumber: 342,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8699,12 +8744,12 @@ const TourismModule = ({ onToast })=>{
                                                     className: "w-full h-full"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                    lineNumber: 360,
+                                                    lineNumber: 361,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                lineNumber: 359,
+                                                lineNumber: 360,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8715,7 +8760,7 @@ const TourismModule = ({ onToast })=>{
                                                         children: spot.category
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                        lineNumber: 363,
+                                                        lineNumber: 364,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8723,7 +8768,7 @@ const TourismModule = ({ onToast })=>{
                                                         children: spot.title
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                        lineNumber: 364,
+                                                        lineNumber: 365,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8731,19 +8776,19 @@ const TourismModule = ({ onToast })=>{
                                                         children: spot.locationLabel
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                        lineNumber: 365,
+                                                        lineNumber: 366,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                lineNumber: 362,
+                                                lineNumber: 363,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 358,
+                                        lineNumber: 359,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -8756,7 +8801,7 @@ const TourismModule = ({ onToast })=>{
                                                 onTogglePublish: ()=>void handleTogglePublish(spot)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                lineNumber: 369,
+                                                lineNumber: 370,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -8768,12 +8813,12 @@ const TourismModule = ({ onToast })=>{
                                                     className: "w-4 h-4"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                    lineNumber: 381,
+                                                    lineNumber: 382,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                lineNumber: 375,
+                                                lineNumber: 376,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -8785,35 +8830,35 @@ const TourismModule = ({ onToast })=>{
                                                     className: "w-4 h-4"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                    lineNumber: 389,
+                                                    lineNumber: 390,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                                lineNumber: 383,
+                                                lineNumber: 384,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                        lineNumber: 368,
+                                        lineNumber: 369,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, spot.id, true, {
                                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                                lineNumber: 357,
+                                lineNumber: 358,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)))
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                        lineNumber: 355,
+                        lineNumber: 356,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                lineNumber: 340,
+                lineNumber: 341,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ConfirmDeleteModal$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ConfirmDeleteModal"], {
@@ -8825,13 +8870,13 @@ const TourismModule = ({ onToast })=>{
                 onCancel: ()=>setDeleteTarget(null)
             }, void 0, false, {
                 fileName: "[project]/src/admin/modules/TourismModule.tsx",
-                lineNumber: 397,
+                lineNumber: 398,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0))
         ]
     }, void 0, true, {
         fileName: "[project]/src/admin/modules/TourismModule.tsx",
-        lineNumber: 172,
+        lineNumber: 173,
         columnNumber: 5
     }, ("TURBOPACK compile-time value", void 0));
 };
@@ -8952,8 +8997,9 @@ const UmkmModule = ({ onToast })=>{
     const handleTogglePublish = async (item)=>{
         setTogglingId(item.id);
         try {
-            const nextPublish = item.status !== 'published';
-            await publishContent('umkm_products', item.id, nextPublish, false);
+            const isLive = item.status === 'published' && !item.isPrototype;
+            const nextPublish = !isLive;
+            await publishContent('umkm_products', item.id, nextPublish, nextPublish);
             onToast({
                 type: 'success',
                 text: nextPublish ? `Produk "${item.name}" dipublikasikan.` : `Produk "${item.name}" ditarik ke draf.`
@@ -9038,7 +9084,7 @@ const UmkmModule = ({ onToast })=>{
                                 children: "UMKM & Produk Lokal"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 168,
+                                lineNumber: 169,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -9046,13 +9092,13 @@ const UmkmModule = ({ onToast })=>{
                                 children: "Kelola etalase produk karya masyarakat beserta kontak dan lokasi pelaku usaha."
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 169,
+                                lineNumber: 170,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 167,
+                        lineNumber: 168,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9065,26 +9111,26 @@ const UmkmModule = ({ onToast })=>{
                                 "aria-hidden": "true"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 178,
+                                lineNumber: 179,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                 children: "Tambah Produk UMKM"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 179,
+                                lineNumber: 180,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 173,
+                        lineNumber: 174,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                lineNumber: 166,
+                lineNumber: 167,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             isFormOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("form", {
@@ -9099,7 +9145,7 @@ const UmkmModule = ({ onToast })=>{
                                 children: editingId ? 'Edit Data UMKM' : 'Tambah Usaha / Produk UMKM'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 189,
+                                lineNumber: 190,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9110,18 +9156,18 @@ const UmkmModule = ({ onToast })=>{
                                     className: "w-4 h-4"
                                 }, void 0, false, {
                                     fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                    lineNumber: 197,
+                                    lineNumber: 198,
                                     columnNumber: 15
                                 }, ("TURBOPACK compile-time value", void 0))
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 192,
+                                lineNumber: 193,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 188,
+                        lineNumber: 189,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9134,7 +9180,7 @@ const UmkmModule = ({ onToast })=>{
                                         children: "Nama Produk"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 203,
+                                        lineNumber: 204,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9148,13 +9194,13 @@ const UmkmModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 204,
+                                        lineNumber: 205,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 202,
+                                lineNumber: 203,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9164,7 +9210,7 @@ const UmkmModule = ({ onToast })=>{
                                         children: "Nama Usaha / Kelompok"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 214,
+                                        lineNumber: 215,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9178,13 +9224,13 @@ const UmkmModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 217,
+                                        lineNumber: 218,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 213,
+                                lineNumber: 214,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9194,7 +9240,7 @@ const UmkmModule = ({ onToast })=>{
                                         children: "Kategori Usaha"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 227,
+                                        lineNumber: 228,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -9209,18 +9255,18 @@ const UmkmModule = ({ onToast })=>{
                                                 children: c
                                             }, c, false, {
                                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                lineNumber: 236,
+                                                lineNumber: 237,
                                                 columnNumber: 19
                                             }, ("TURBOPACK compile-time value", void 0)))
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 228,
+                                        lineNumber: 229,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 226,
+                                lineNumber: 227,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9230,7 +9276,7 @@ const UmkmModule = ({ onToast })=>{
                                         children: "Informasi Kontak (WhatsApp / Telepon)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 244,
+                                        lineNumber: 245,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9244,13 +9290,13 @@ const UmkmModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 247,
+                                        lineNumber: 248,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 243,
+                                lineNumber: 244,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9260,7 +9306,7 @@ const UmkmModule = ({ onToast })=>{
                                         children: "Alamat / Lokasi Usaha"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 257,
+                                        lineNumber: 258,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9273,13 +9319,13 @@ const UmkmModule = ({ onToast })=>{
                                         className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 260,
+                                        lineNumber: 261,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 256,
+                                lineNumber: 257,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9289,7 +9335,7 @@ const UmkmModule = ({ onToast })=>{
                                         children: "Padukuhan Asal (Opsional)"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 269,
+                                        lineNumber: 270,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("select", {
@@ -9305,7 +9351,7 @@ const UmkmModule = ({ onToast })=>{
                                                 children: "-- Tidak dipilih --"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                lineNumber: 277,
+                                                lineNumber: 278,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             adminData.infographics.padukuhanList.map((pad)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("option", {
@@ -9313,25 +9359,25 @@ const UmkmModule = ({ onToast })=>{
                                                     children: pad.namePlaceholder
                                                 }, pad.id, false, {
                                                     fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                    lineNumber: 279,
+                                                    lineNumber: 280,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0)))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 272,
+                                        lineNumber: 273,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 268,
+                                lineNumber: 269,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 201,
+                        lineNumber: 202,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9341,7 +9387,7 @@ const UmkmModule = ({ onToast })=>{
                                 children: "Deskripsi Produk"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 288,
+                                lineNumber: 289,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -9354,13 +9400,13 @@ const UmkmModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 289,
+                                lineNumber: 290,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 287,
+                        lineNumber: 288,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9370,7 +9416,7 @@ const UmkmModule = ({ onToast })=>{
                                 children: "Cerita Proses Produksi & Keunggulan"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 298,
+                                lineNumber: 299,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("textarea", {
@@ -9383,13 +9429,13 @@ const UmkmModule = ({ onToast })=>{
                                 className: "w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 301,
+                                lineNumber: 302,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 297,
+                        lineNumber: 298,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ImageUploader$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ImageUploader"], {
@@ -9401,7 +9447,7 @@ const UmkmModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 309,
+                        lineNumber: 310,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$PublishBadgeControl$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PublishFormControls"], {
@@ -9417,7 +9463,7 @@ const UmkmModule = ({ onToast })=>{
                             })
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 315,
+                        lineNumber: 316,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9430,7 +9476,7 @@ const UmkmModule = ({ onToast })=>{
                                 children: "Batal"
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 323,
+                                lineNumber: 324,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9440,19 +9486,19 @@ const UmkmModule = ({ onToast })=>{
                                 children: saving ? 'Menyimpan...' : 'Simpan Produk'
                             }, void 0, false, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 330,
+                                lineNumber: 331,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 322,
+                        lineNumber: 323,
                         columnNumber: 11
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                lineNumber: 184,
+                lineNumber: 185,
                 columnNumber: 9
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9469,7 +9515,7 @@ const UmkmModule = ({ onToast })=>{
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 343,
+                                lineNumber: 344,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0)),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9479,7 +9525,7 @@ const UmkmModule = ({ onToast })=>{
                                         className: "w-4 h-4 text-[#777D78] absolute left-3 top-1/2 -translate-y-1/2"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 345,
+                                        lineNumber: 346,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -9490,19 +9536,19 @@ const UmkmModule = ({ onToast })=>{
                                         className: "w-full pl-9 pr-3 py-2 text-xs bg-[#F7F6F0] border border-[#252B28]/10 rounded-lg focus:outline-none"
                                     }, void 0, false, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 346,
+                                        lineNumber: 347,
                                         columnNumber: 13
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 344,
+                                lineNumber: 345,
                                 columnNumber: 11
                             }, ("TURBOPACK compile-time value", void 0))
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 342,
+                        lineNumber: 343,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0)),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9520,12 +9566,12 @@ const UmkmModule = ({ onToast })=>{
                                                     className: "w-full h-full"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                    lineNumber: 361,
+                                                    lineNumber: 362,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                lineNumber: 360,
+                                                lineNumber: 361,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9536,7 +9582,7 @@ const UmkmModule = ({ onToast })=>{
                                                         children: item.category
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                        lineNumber: 364,
+                                                        lineNumber: 365,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9544,7 +9590,7 @@ const UmkmModule = ({ onToast })=>{
                                                         children: item.name
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                        lineNumber: 365,
+                                                        lineNumber: 366,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0)),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9556,19 +9602,19 @@ const UmkmModule = ({ onToast })=>{
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                        lineNumber: 366,
+                                                        lineNumber: 367,
                                                         columnNumber: 19
                                                     }, ("TURBOPACK compile-time value", void 0))
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                lineNumber: 363,
+                                                lineNumber: 364,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 359,
+                                        lineNumber: 360,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0)),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -9581,7 +9627,7 @@ const UmkmModule = ({ onToast })=>{
                                                 onTogglePublish: ()=>void handleTogglePublish(item)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                lineNumber: 372,
+                                                lineNumber: 373,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9593,12 +9639,12 @@ const UmkmModule = ({ onToast })=>{
                                                     className: "w-4 h-4"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                    lineNumber: 384,
+                                                    lineNumber: 385,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                lineNumber: 378,
+                                                lineNumber: 379,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0)),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -9610,35 +9656,35 @@ const UmkmModule = ({ onToast })=>{
                                                     className: "w-4 h-4"
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                    lineNumber: 392,
+                                                    lineNumber: 393,
                                                     columnNumber: 19
                                                 }, ("TURBOPACK compile-time value", void 0))
                                             }, void 0, false, {
                                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                                lineNumber: 386,
+                                                lineNumber: 387,
                                                 columnNumber: 17
                                             }, ("TURBOPACK compile-time value", void 0))
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                        lineNumber: 371,
+                                        lineNumber: 372,
                                         columnNumber: 15
                                     }, ("TURBOPACK compile-time value", void 0))
                                 ]
                             }, item.id, true, {
                                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                                lineNumber: 358,
+                                lineNumber: 359,
                                 columnNumber: 13
                             }, ("TURBOPACK compile-time value", void 0)))
                     }, void 0, false, {
                         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                        lineNumber: 356,
+                        lineNumber: 357,
                         columnNumber: 9
                     }, ("TURBOPACK compile-time value", void 0))
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                lineNumber: 341,
+                lineNumber: 342,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$admin$2f$components$2f$ConfirmDeleteModal$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ConfirmDeleteModal"], {
@@ -9650,13 +9696,13 @@ const UmkmModule = ({ onToast })=>{
                 onCancel: ()=>setDeleteTarget(null)
             }, void 0, false, {
                 fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-                lineNumber: 400,
+                lineNumber: 401,
                 columnNumber: 7
             }, ("TURBOPACK compile-time value", void 0))
         ]
     }, void 0, true, {
         fileName: "[project]/src/admin/modules/UmkmModule.tsx",
-        lineNumber: 165,
+        lineNumber: 166,
         columnNumber: 5
     }, ("TURBOPACK compile-time value", void 0));
 };

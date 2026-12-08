@@ -91,8 +91,9 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
   const handleTogglePublish = async (photo: GalleryPhoto) => {
     setTogglingId(photo.id);
     try {
-      const nextPublish = photo.status !== 'published';
-      await publishContent('gallery_photos', photo.id, nextPublish, false);
+      const isLive = photo.status === 'published' && !photo.isPrototype;
+      const nextPublish = !isLive;
+      await publishContent('gallery_photos', photo.id, nextPublish, nextPublish);
       onToast({
         type: 'success',
         text: nextPublish

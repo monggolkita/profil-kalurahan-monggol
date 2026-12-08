@@ -16,6 +16,7 @@ interface ImageUploaderProps {
   label: string;
   value: VillageImageRef;
   onChange: (next: VillageImageRef) => void;
+  onMediaCommitted?: (next: VillageImageRef) => void;
   helperText?: string;
 }
 
@@ -23,6 +24,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   label,
   value,
   onChange,
+  onMediaCommitted,
   helperText = 'Format JPG, PNG, atau WebP. Maksimal 2 MB.',
 }) => {
   const { authToken } = useVillageData();
@@ -55,12 +57,14 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     try {
       const uploaded = await uploadImageAsset(file, authToken);
       setManualUrl(uploaded.url);
-      onChange({
+      const nextImage: VillageImageRef = {
         ...value,
         assetKey: undefined,
         url: uploaded.url,
         cloudinaryPublicId: uploaded.publicId,
-      });
+      };
+      onChange(nextImage);
+      onMediaCommitted?.(nextImage);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal mengunggah gambar.');
     } finally {
@@ -68,6 +72,30 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       URL.revokeObjectURL(previewUrl);
       setLocalPreview(null);
       if (inputRef.current) inputRef.current.value = '';
+    }
+  };
+
+  const handleManualUrlChange = (raw: string) => {
+    setManualUrl(raw);
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      setError(null);
+      onChange({
+        ...value,
+        url: undefined,
+        cloudinaryPublicId: undefined,
+        assetKey: value.assetKey,
+      });
+      return;
+    }
+    if (isSafeHttpUrl(trimmed)) {
+      setError(null);
+      onChange({
+        ...value,
+        assetKey: undefined,
+        url: trimmed,
+        cloudinaryPublicId: trimmed === value.url ? value.cloudinaryPublicId : undefined,
+      });
     }
   };
 
@@ -113,12 +141,14 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       }
     }
     setManualUrl('');
-    onChange({
+    const clearedImage: VillageImageRef = {
       alt: value.alt,
       artworkTheme: value.artworkTheme || 'community',
       caption: value.caption,
       cloudinaryPublicId: undefined,
-    });
+    };
+    onChange(clearedImage);
+    onMediaCommitted?.(clearedImage);
   };
 
   const hasImage = Boolean(localPreview || value.url || value.assetKey);
@@ -203,7 +233,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             <input
               type="text"
               value={manualUrl}
-              onChange={(e) => setManualUrl(e.target.value)}
+              onChange={(e) => handleManualUrlChange(e.target.value)}
               onBlur={handleManualUrlBlur}
               placeholder="https://res.cloudinary.com/..."
               className="w-full px-3 py-2 text-xs bg-white border border-[#252B28]/15 rounded-lg text-[#252B28] focus:border-[#376B4D] focus:outline-none"

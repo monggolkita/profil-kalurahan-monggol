@@ -94,8 +94,9 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
   const handleTogglePublish = async (item: UmkmProduct) => {
     setTogglingId(item.id);
     try {
-      const nextPublish = item.status !== 'published';
-      await publishContent('umkm_products', item.id, nextPublish, false);
+      const isLive = item.status === 'published' && !item.isPrototype;
+      const nextPublish = !isLive;
+      await publishContent('umkm_products', item.id, nextPublish, nextPublish);
       onToast({
         type: 'success',
         text: nextPublish

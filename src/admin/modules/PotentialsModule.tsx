@@ -93,8 +93,9 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
   const handleTogglePublish = async (item: VillagePotential) => {
     setTogglingId(item.id);
     try {
-      const nextPublish = item.status !== 'published';
-      await publishContent('potentials', item.id, nextPublish, false);
+      const isLive = item.status === 'published' && !item.isPrototype;
+      const nextPublish = !isLive;
+      await publishContent('potentials', item.id, nextPublish, nextPublish);
       onToast({
         type: 'success',
         text: nextPublish

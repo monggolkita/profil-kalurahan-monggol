@@ -1215,12 +1215,25 @@ __turbopack_context__.s([
     "handleRouteError",
     ()=>handleRouteError,
     "requireAdminSession",
-    ()=>requireAdminSession
+    ()=>requireAdminSession,
+    "revalidatePublicSite",
+    ()=>revalidatePublicSite
 ]);
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$cache$2e$js__$5b$app$2d$route$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/cache.js [app-route] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$server$2e$js__$5b$app$2d$route$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/server.js [app-route] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$server$2f$authServer$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/server/authServer.ts [app-route] (ecmascript)");
 ;
 ;
+;
+function revalidatePublicSite() {
+    try {
+        (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$cache$2e$js__$5b$app$2d$route$5d$__$28$ecmascript$29$__["revalidatePath"])('/', 'layout');
+        (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$cache$2e$js__$5b$app$2d$route$5d$__$28$ecmascript$29$__["revalidatePath"])('/berita', 'layout');
+        (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$cache$2e$js__$5b$app$2d$route$5d$__$28$ecmascript$29$__["revalidatePath"])('/api/village/public');
+    } catch  {
+    // Ignore when executed outside Next request lifecycle
+    }
+}
 async function requireAdminSession(request) {
     const session = await (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$server$2f$authServer$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["authenticateRequest"])(request);
     if (!session) {
@@ -1430,6 +1443,7 @@ function mapProfileRow(p, includeInternal) {
                 url: lurahPhotoUrl,
                 assetKey: lurahPhotoUrl ? undefined : 'lurahPortrait',
                 cloudinaryPublicId: includeInternal && p.lurah_cloudinary_public_id ? String(p.lurah_cloudinary_public_id) : undefined,
+                caption: p.lurah_photo_caption ? String(p.lurah_photo_caption) : undefined,
                 alt: `Foto ${lurahName}`
             }
         },
@@ -1782,13 +1796,18 @@ async function getPublicVillageDatabase() {
     }
     const db = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$server$2f$dbStore$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["readLocalDb"])();
     return {
-        ...db,
-        officials: db.officials.filter((o)=>!o.status || o.status === 'published'),
-        potentials: db.potentials.filter((p)=>!p.status || p.status === 'published'),
-        tourismSpots: db.tourismSpots.filter((t)=>!t.status || t.status === 'published'),
-        news: db.news.filter((n)=>n.status === 'published'),
-        umkmProducts: db.umkmProducts.filter((u)=>!u.status || u.status === 'published'),
-        galleryPhotos: db.galleryPhotos.filter((g)=>!g.status || g.status === 'published')
+        profile: db.profile.isPublished === false ? buildMinimalUnpublishedProfile() : db.profile,
+        officials: db.officials.filter((o)=>(!o.status || o.status === 'published') && !o.isPrototype),
+        infographics: {
+            ...db.infographics,
+            summaryStats: db.infographics.summaryStats.filter((s)=>s.isActive !== false && !s.isPrototype),
+            padukuhanList: db.infographics.padukuhanList.filter((p)=>p.isActive !== false && !p.isPrototype)
+        },
+        potentials: db.potentials.filter((p)=>(!p.status || p.status === 'published') && !p.isPrototype),
+        tourismSpots: db.tourismSpots.filter((t)=>(!t.status || t.status === 'published') && !t.isPrototype),
+        news: db.news.filter((n)=>n.status === 'published' && !n.isPrototype),
+        umkmProducts: db.umkmProducts.filter((u)=>(!u.status || u.status === 'published') && !u.isPrototype),
+        galleryPhotos: db.galleryPhotos.filter((g)=>(!g.status || g.status === 'published') && !g.isPrototype)
     };
 }
 async function getAdminVillageDatabase(mode, token) {
@@ -1858,11 +1877,23 @@ async function updateProfileServer(payload, mode, token) {
             lurah_message: payload.lurahWelcome?.message || '',
             lurah_extended_message: payload.lurahWelcome?.extendedMessage || [],
             lurah_photo_url: safeLurahPhotoUrl || null,
+            lurah_photo_caption: payload.lurahWelcome?.photo?.caption ?? '',
             lurah_cloudinary_public_id: payload.lurahWelcome?.photo?.cloudinaryPublicId || null,
             is_published: Boolean(payload.isPublished),
             internal_notes: payload.internalNotes ?? null
         };
-        const { data, error } = await supabase.from('village_profile').upsert(dbPayload).select('*').single();
+        let { data, error } = await supabase.from('village_profile').upsert(dbPayload, {
+            onConflict: 'id'
+        }).select('*').single();
+        if (error && (error.code === 'PGRST204' || error.code === '42703' || (error.message || '').toLowerCase().includes('lurah_photo_caption'))) {
+            const { lurah_photo_caption: _omitted, ...legacyPayload } = dbPayload;
+            void _omitted;
+            const retry = await supabase.from('village_profile').upsert(legacyPayload, {
+                onConflict: 'id'
+            }).select('*').single();
+            data = retry.data;
+            error = retry.error;
+        }
         if (error) throw mapSupabaseWriteError(error, 'Gagal menyimpan profil kalurahan.');
         return mapProfileRow(data, true);
     }
@@ -1879,7 +1910,8 @@ async function updateProfileServer(payload, mode, token) {
             photo: {
                 ...db.profile.lurahWelcome.photo,
                 ...payload.lurahWelcome?.photo,
-                url: safeLurahPhotoUrl ?? payload.lurahWelcome?.photo?.url
+                url: payload.lurahWelcome?.photo !== undefined ? safeLurahPhotoUrl : db.profile.lurahWelcome.photo.url,
+                assetKey: safeLurahPhotoUrl ? undefined : payload.lurahWelcome?.photo !== undefined ? payload.lurahWelcome.photo.assetKey : db.profile.lurahWelcome.photo.assetKey
             }
         }
     };
@@ -1967,9 +1999,11 @@ async function updateOfficialServer(id, body, mode, token) {
     if (idx === -1) {
         throw new Error('NOT_FOUND:Data perangkat tidak ditemukan.');
     }
+    const nextStatus = body.status ?? db.officials[idx].status;
     db.officials[idx] = {
         ...db.officials[idx],
         ...body,
+        publishedTimestamp: nextStatus === 'published' ? body.publishedTimestamp || db.officials[idx].publishedTimestamp || new Date().toISOString() : undefined,
         photo: body.photo?.url ? {
             url: (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$server$2f$dbStore$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["sanitizeHttpUrl"])(body.photo.url),
             cloudinaryPublicId: body.photo.cloudinaryPublicId,
@@ -2239,9 +2273,11 @@ async function updatePotentialServer(id, body, mode, token) {
     if (idx === -1) {
         throw new Error('NOT_FOUND:Data potensi tidak ditemukan.');
     }
+    const nextStatus = body.status ?? db.potentials[idx].status;
     db.potentials[idx] = {
         ...db.potentials[idx],
         ...body,
+        publishedTimestamp: nextStatus === 'published' ? body.publishedTimestamp || db.potentials[idx].publishedTimestamp || new Date().toISOString() : undefined,
         image: body.image ? {
             ...db.potentials[idx].image,
             ...body.image,
@@ -2363,9 +2399,11 @@ async function updateTourismServer(id, body, mode, token) {
     if (idx === -1) {
         throw new Error('NOT_FOUND:Data wisata tidak ditemukan.');
     }
+    const nextStatus = body.status ?? db.tourismSpots[idx].status;
     db.tourismSpots[idx] = {
         ...db.tourismSpots[idx],
         ...body,
+        publishedTimestamp: nextStatus === 'published' ? body.publishedTimestamp || db.tourismSpots[idx].publishedTimestamp || new Date().toISOString() : undefined,
         mapsUrl: body.mapsUrl !== undefined ? (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$server$2f$dbStore$2e$ts__$5b$app$2d$route$5d$__$28$ecmascript$29$__["sanitizeHttpUrl"])(body.mapsUrl) : db.tourismSpots[idx].mapsUrl,
         image: body.image ? {
             ...db.tourismSpots[idx].image,
@@ -2639,9 +2677,11 @@ async function updateUmkmServer(id, body, mode, token) {
     if (idx === -1) {
         throw new Error('NOT_FOUND:Data UMKM tidak ditemukan.');
     }
+    const nextStatus = body.status ?? db.umkmProducts[idx].status;
     db.umkmProducts[idx] = {
         ...db.umkmProducts[idx],
         ...body,
+        publishedTimestamp: nextStatus === 'published' ? body.publishedTimestamp || db.umkmProducts[idx].publishedTimestamp || new Date().toISOString() : undefined,
         image: body.image ? {
             ...db.umkmProducts[idx].image,
             ...body.image,
@@ -2755,9 +2795,11 @@ async function updateGalleryServer(id, body, mode, token) {
     if (idx === -1) {
         throw new Error('NOT_FOUND:Foto galeri tidak ditemukan.');
     }
+    const nextStatus = body.status ?? db.galleryPhotos[idx].status;
     db.galleryPhotos[idx] = {
         ...db.galleryPhotos[idx],
         ...body,
+        publishedTimestamp: nextStatus === 'published' ? body.publishedTimestamp || db.galleryPhotos[idx].publishedTimestamp || new Date().toISOString() : undefined,
         image: body.image ? {
             ...db.galleryPhotos[idx].image,
             ...body.image,

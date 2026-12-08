@@ -1,12 +1,10 @@
 {
   "/(public)/page": "app/(public)/page.js",
-  "/(public)/profil/page": "app/(public)/profil/page.js",
   "/admin/page": "app/admin/page.js",
   "/api/admin/data/route": "app/api/admin/data/route.js",
   "/api/admin/media/upload/route": "app/api/admin/media/upload/route.js",
   "/api/admin/profile/route": "app/api/admin/profile/route.js",
   "/api/admin/users/route": "app/api/admin/users/route.js",
-  "/api/auth/bootstrap/route": "app/api/auth/bootstrap/route.js",
   "/api/auth/login/route": "app/api/auth/login/route.js",
   "/api/auth/status/route": "app/api/auth/status/route.js",
   "/api/uploads/[filename]/route": "app/api/uploads/[filename]/route.js",

@@ -28,6 +28,15 @@ export const PemerintahanPage: React.FC = () => {
   const selectedOfficial =
     officials.find((o) => o.id === selectedId) || filteredOfficials[0] || officials[0];
 
+  const profileLurahPhoto = publicData.profile.lurahWelcome.photo;
+  const resolveOfficialPhoto = (person: (typeof officials)[number]) =>
+    person.photo?.url
+      ? person.photo
+      : person.tier === 'Lurah' && profileLurahPhoto?.url
+        ? profileLurahPhoto
+        : undefined;
+  const selectedPhoto = selectedOfficial ? resolveOfficialPhoto(selectedOfficial) : undefined;
+
   return (
     <div className="bg-[#F7F6F0] min-h-[70vh]">
       <PageHeader
@@ -78,12 +87,14 @@ export const PemerintahanPage: React.FC = () => {
                         : 'bg-white text-[#252B28] border-[#252B28]/10 hover:border-[#376B4D]'
                     }`}
                   >
-                    {person.photo?.url ? (
-                      <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-black/10">
-                        <MediaImage image={person.photo} className="w-full h-full" />
-                      </div>
-                    ) : (
-                      <div
+                    {(() => {
+                      const cardPhoto = resolveOfficialPhoto(person);
+                      return cardPhoto?.url ? (
+                        <div className="w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-black/10">
+                          <MediaImage image={cardPhoto} className="w-full h-full" />
+                        </div>
+                      ) : (
+                        <div
                         className={`w-12 h-12 rounded-lg flex items-center justify-center font-mono text-sm font-semibold shrink-0 ${
                           isSelected
                             ? 'bg-white/15 text-white'
@@ -92,7 +103,8 @@ export const PemerintahanPage: React.FC = () => {
                       >
                         {person.initials}
                       </div>
-                    )}
+                      );
+                    })()}
                     <div className="min-w-0">
                       <div
                         className={`text-xs font-medium ${
@@ -120,9 +132,9 @@ export const PemerintahanPage: React.FC = () => {
             {selectedOfficial && (
               <aside className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-[#252B28]/12 rounded-xl p-6 sm:p-7">
                 <div className="flex items-center gap-4 pb-5 border-b border-[#252B28]/10">
-                  {selectedOfficial.photo?.url ? (
+                  {selectedPhoto?.url ? (
                     <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-[#252B28]/10">
-                      <MediaImage image={selectedOfficial.photo} className="w-full h-full" />
+                      <MediaImage image={selectedPhoto} className="w-full h-full" />
                     </div>
                   ) : (
                     <div className="w-16 h-16 rounded-xl bg-[#234B38] text-[#F7F6F0] flex items-center justify-center font-serif text-xl font-semibold shrink-0">

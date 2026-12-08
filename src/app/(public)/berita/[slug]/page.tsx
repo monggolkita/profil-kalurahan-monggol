@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getPublicVillageDatabase } from '@/src/lib/server/villageServerRepo';
 import { BeritaDetailPage } from '@/src/views/BeritaDetailPage';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({
   params,
 }: {

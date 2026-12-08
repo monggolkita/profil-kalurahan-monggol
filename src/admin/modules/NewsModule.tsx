@@ -109,8 +109,9 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
   const handleTogglePublish = async (item: NewsArticle) => {
     setTogglingId(item.id);
     try {
-      const nextPublish = item.status !== 'published';
-      await publishContent('news_articles', item.id, nextPublish, false);
+      const isLive = item.status === 'published' && !item.isPrototype;
+      const nextPublish = !isLive;
+      await publishContent('news_articles', item.id, nextPublish, nextPublish);
       onToast({
         type: 'success',
         text: nextPublish

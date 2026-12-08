@@ -94,8 +94,9 @@ export const TourismModule: React.FC<TourismModuleProps> = ({ onToast }) => {
   const handleTogglePublish = async (spot: TourismSpot) => {
     setTogglingId(spot.id);
     try {
-      const nextPublish = spot.status !== 'published';
-      await publishContent('tourism_spots', spot.id, nextPublish, false);
+      const isLive = spot.status === 'published' && !spot.isPrototype;
+      const nextPublish = !isLive;
+      await publishContent('tourism_spots', spot.id, nextPublish, nextPublish);
       onToast({
         type: 'success',
         text: nextPublish

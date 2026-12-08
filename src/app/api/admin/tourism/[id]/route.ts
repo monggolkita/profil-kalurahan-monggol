@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { handleRouteError, requireAdminSession } from '@/src/lib/server/routeHelpers';
+import {
+  handleRouteError,
+  requireAdminSession,
+  revalidatePublicSite,
+} from '@/src/lib/server/routeHelpers';
 import { deleteTourismServer, updateTourismServer } from '@/src/lib/server/villageServerRepo';
 import type { TourismSpot } from '@/src/types/village';
 
@@ -14,6 +18,7 @@ export async function PUT(
     const { id } = await context.params;
     const body = (await request.json()) as Partial<TourismSpot>;
     const updated = await updateTourismServer(id, body, auth.mode, auth.token);
+    revalidatePublicSite();
     return NextResponse.json(updated);
   } catch (err) {
     return handleRouteError(err, 'Gagal memperbarui data wisata.');
@@ -30,6 +35,7 @@ export async function DELETE(
   try {
     const { id } = await context.params;
     await deleteTourismServer(id, auth.mode, auth.token);
+    revalidatePublicSite();
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleRouteError(err, 'Gagal menghapus data wisata.');

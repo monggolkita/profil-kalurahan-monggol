@@ -53,6 +53,15 @@ export const HomePage: React.FC = () => {
   );
   const dukuhSample = officials.filter((o) => o.tier === 'Kewilayahan').slice(0, 4);
 
+  const effectiveLurahWelcomePhoto =
+    profile.lurahWelcome.photo?.url || !lurah?.photo?.url
+      ? profile.lurahWelcome.photo
+      : {
+          ...lurah.photo,
+          caption: profile.lurahWelcome.photo?.caption,
+          alt: profile.lurahWelcome.photo?.alt || lurah.photo.alt,
+        };
+
   const activePotential = potentials[activePotentialIdx] || potentials[0];
   const featuredTourism = tourismSpots[0];
   const secondaryTourism = tourismSpots.slice(1, 3);
@@ -210,7 +219,7 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-stretch">
             <div className="lg:col-span-5 flex flex-col">
               <div className="aspect-[3/4] lg:flex-1 rounded-xl overflow-hidden border border-[#252B28]/10">
-                <MediaImage image={profile.lurahWelcome.photo} className="w-full h-full" />
+                <MediaImage image={effectiveLurahWelcomePhoto} className="w-full h-full" />
               </div>
               {profile.lurahWelcome.photo.caption?.trim() && (
                 <p className="text-xs font-serif italic text-[#777D78] mt-2.5">
@@ -454,20 +463,26 @@ export const HomePage: React.FC = () => {
             <div className="space-y-6">
               {/* Tingkat Pimpinan & Sekretariat */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
-                {[lurah, carik].filter(Boolean).map((person) => (
-                  <div
-                    key={person!.id}
-                    className="bg-white border border-[#252B28]/12 rounded-xl p-5 flex items-center gap-4"
-                  >
-                    {person!.photo?.url ? (
-                      <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 border border-[#252B28]/10">
-                        <MediaImage image={person!.photo} className="w-full h-full" />
-                      </div>
-                    ) : (
-                      <div className="w-14 h-14 rounded-lg bg-[#234B38] text-[#F7F6F0] flex items-center justify-center font-serif text-lg font-semibold shrink-0">
-                        {person!.initials}
-                      </div>
-                    )}
+                {[lurah, carik].filter(Boolean).map((person) => {
+                  const personPhoto = person!.photo?.url
+                    ? person!.photo
+                    : person!.tier === 'Lurah' && profile.lurahWelcome.photo?.url
+                      ? profile.lurahWelcome.photo
+                      : undefined;
+                  return (
+                    <div
+                      key={person!.id}
+                      className="bg-white border border-[#252B28]/12 rounded-xl p-5 flex items-center gap-4"
+                    >
+                      {personPhoto?.url ? (
+                        <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 border border-[#252B28]/10">
+                          <MediaImage image={personPhoto} className="w-full h-full" />
+                        </div>
+                      ) : (
+                        <div className="w-14 h-14 rounded-lg bg-[#234B38] text-[#F7F6F0] flex items-center justify-center font-serif text-lg font-semibold shrink-0">
+                          {person!.initials}
+                        </div>
+                      )}
                     <div className="min-w-0">
                       <div className="text-xs font-medium text-[#376B4D]">{person!.position}</div>
                       <div className="text-base font-bold text-[#252B28] truncate mt-0.5">
@@ -476,7 +491,8 @@ export const HomePage: React.FC = () => {
                       <div className="text-xs text-[#777D78] mt-0.5">{person!.unit}</div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Tingkat Kaur & Kasi */}

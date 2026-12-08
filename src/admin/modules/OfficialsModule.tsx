@@ -89,8 +89,9 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
   const handleTogglePublish = async (person: Official) => {
     setTogglingId(person.id);
     try {
-      const nextPublish = person.status !== 'published';
-      await publishContent('officials', person.id, nextPublish, false);
+      const isLive = person.status === 'published' && !person.isPrototype;
+      const nextPublish = !isLive;
+      await publishContent('officials', person.id, nextPublish, nextPublish);
       onToast({
         type: 'success',
         text: nextPublish
@@ -119,7 +120,13 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
       const payload: Omit<Official, 'id'> = {
         ...form,
         initials: (form.initials.trim() || form.position.trim().slice(0, 2)).toUpperCase(),
-        photo: form.photo?.url ? form.photo : undefined,
+        photo: form.photo?.url
+          ? form.photo
+          : {
+              url: '',
+              artworkTheme: 'official',
+              alt: form.position.trim() || 'Foto perangkat kalurahan',
+            },
       };
       if (editingId) {
         await updateOfficial(editingId, payload);

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { handleRouteError, requireAdminSession } from '@/src/lib/server/routeHelpers';
+import {
+  handleRouteError,
+  requireAdminSession,
+  revalidatePublicSite,
+} from '@/src/lib/server/routeHelpers';
 import {
   publishContentServer,
   type PublishableTable,
@@ -43,6 +47,7 @@ export async function POST(request: NextRequest) {
       auth.token
     );
 
+    revalidatePublicSite();
     return NextResponse.json(result);
   } catch (err) {
     return handleRouteError(err, 'Gagal memperbarui status publikasi konten.');

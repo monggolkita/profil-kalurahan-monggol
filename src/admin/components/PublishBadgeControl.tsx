@@ -75,7 +75,7 @@ export const StatusPillAction: React.FC<StatusPillActionProps> = ({
         disabled={disabled}
         onClick={onTogglePublish}
         title={
-          status === 'published'
+          isLive
             ? 'Klik untuk menarik ke Draf'
             : 'Klik untuk menerbitkan ke portal publik'
         }

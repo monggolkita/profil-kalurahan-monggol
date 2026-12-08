@@ -165,6 +165,8 @@ export const VillageDataProvider: React.FC<{
   const pathname = usePathname();
   const router = useRouter();
   const lastPublicFetchRef = useRef<number>(0);
+  const prevPathnameRef = useRef<string | null>(null);
+  const syncChannelRef = useRef<BroadcastChannel | null>(null);
 
   const refreshPublic = useCallback(async () => {
     lastPublicFetchRef.current = Date.now();
@@ -205,7 +207,7 @@ export const VillageDataProvider: React.FC<{
 
   const refreshAuthStatus = useCallback(async () => {
     try {
-      const res = await fetch('/api/auth/status');
+      const res = await fetch(`/api/auth/status?ts=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const json = (await res.json()) as AuthStatusInfo;
         setAuthStatus(json);
@@ -221,8 +223,12 @@ export const VillageDataProvider: React.FC<{
   }, [refreshPublic, refreshAuthStatus]);
 
   useEffect(() => {
+    const prevPath = prevPathnameRef.current;
+    prevPathnameRef.current = pathname;
+
     if (!pathname || pathname.startsWith('/admin')) return;
-    if (Date.now() - lastPublicFetchRef.current > 1500) {
+    const cameFromAdmin = Boolean(prevPath?.startsWith('/admin'));
+    if (cameFromAdmin || Date.now() - lastPublicFetchRef.current > 1500) {
       void refreshPublic();
     }
   }, [pathname, refreshPublic]);
@@ -230,17 +236,39 @@ export const VillageDataProvider: React.FC<{
   useEffect(() => {
     const handleFocusOrVisible = () => {
       if (document.visibilityState === 'hidden') return;
-      if (Date.now() - lastPublicFetchRef.current > 2000) {
+      if (Date.now() - lastPublicFetchRef.current > 1500) {
         void refreshPublic();
       }
     };
+
+    const handleStoragePing = (e: StorageEvent) => {
+      if (e.key === 'monggol:cms-sync') {
+        void refreshPublic();
+        router.refresh();
+      }
+    };
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel('monggol-cms-sync');
+      syncChannelRef.current = channel;
+      channel.onmessage = () => {
+        void refreshPublic();
+        router.refresh();
+      };
+    }
+
     window.addEventListener('focus', handleFocusOrVisible);
     document.addEventListener('visibilitychange', handleFocusOrVisible);
+    window.addEventListener('storage', handleStoragePing);
     return () => {
       window.removeEventListener('focus', handleFocusOrVisible);
       document.removeEventListener('visibilitychange', handleFocusOrVisible);
+      window.removeEventListener('storage', handleStoragePing);
+      channel?.close();
+      syncChannelRef.current = null;
     };
-  }, [refreshPublic]);
+  }, [refreshPublic, router]);
 
   const bootstrapAdmin = useCallback(
     async (payload: {
@@ -313,6 +341,14 @@ export const VillageDataProvider: React.FC<{
 
   const syncAll = useCallback(async () => {
     await Promise.all([refreshAdmin(), refreshPublic()]);
+    try {
+      syncChannelRef.current?.postMessage({ updatedAt: Date.now() });
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem('monggol:cms-sync', String(Date.now()));
+      }
+    } catch {
+      // Abaikan jika storage/broadcast tidak didukung
+    }
     router.refresh();
   }, [refreshAdmin, refreshPublic, router]);
 

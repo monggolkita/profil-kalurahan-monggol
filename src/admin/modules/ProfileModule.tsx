@@ -99,14 +99,20 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
     await persistProfile(form, true);
   };
 
-  const handleLurahPhotoChange = async (nextPhoto: VillageImageRef) => {
-    const mediaChanged =
-      nextPhoto.url !== form.lurahWelcome.photo.url ||
-      nextPhoto.assetKey !== form.lurahWelcome.photo.assetKey;
+  const handleLurahPhotoStateChange = (nextPhoto: VillageImageRef) => {
+    setForm((prev) => ({
+      ...prev,
+      lurahWelcome: {
+        ...prev.lurahWelcome,
+        photo: nextPhoto,
+      },
+    }));
+  };
 
+  const handleLurahPhotoCommitted = async (nextPhoto: VillageImageRef) => {
     const nextForm: VillageProfile = {
       ...form,
-      isPublished: mediaChanged ? true : form.isPublished,
+      isPublished: true,
       lurahWelcome: {
         ...form.lurahWelcome,
         photo: nextPhoto,
@@ -114,7 +120,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
     };
     setForm(nextForm);
 
-    if (!mediaChanged || savingPhotoRef.current) return;
+    if (savingPhotoRef.current) return;
 
     savingPhotoRef.current = true;
     try {
@@ -149,7 +155,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             onClick={() => void persistProfile(form, false)}
             className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg border border-[#252B28]/20 bg-white hover:bg-[#F7F6F0] text-[#234B38] text-sm font-medium transition-colors disabled:opacity-60"
           >
-            <span>Simpan Draf</span>
+            <span>Simpan sebagai Draf</span>
           </button>
           <button
             type="submit"
@@ -503,7 +509,8 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
           <ImageUploader
             label="Foto Lurah Monggol"
             value={form.lurahWelcome.photo}
-            onChange={(nextPhoto) => void handleLurahPhotoChange(nextPhoto)}
+            onChange={handleLurahPhotoStateChange}
+            onMediaCommitted={(nextPhoto) => void handleLurahPhotoCommitted(nextPhoto)}
             helperText="Otomatis tersimpan & tampil di portal publik setelah diunggah."
           />
           <div>

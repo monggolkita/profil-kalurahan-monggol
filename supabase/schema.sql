@@ -73,6 +73,7 @@ create table if not exists public.village_profile (
   lurah_message text not null default '',
   lurah_extended_message jsonb not null default '[]'::jsonb,
   lurah_photo_url text,
+  lurah_photo_caption text not null default '',
   lurah_cloudinary_public_id text,
   is_published boolean not null default false,
   internal_notes text,
@@ -987,7 +988,8 @@ select
   lurah_position,
   lurah_message,
   lurah_extended_message,
-  lurah_photo_url
+  lurah_photo_url,
+  lurah_photo_caption
 from public.village_profile
 where is_published = true;
 
