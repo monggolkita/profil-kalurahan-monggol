@@ -75,6 +75,13 @@ create table if not exists public.village_profile (
   lurah_photo_url text,
   lurah_photo_caption text not null default '',
   lurah_cloudinary_public_id text,
+  hero_photo_url text,
+  hero_photo_alt text not null default '',
+  hero_cloudinary_public_id text,
+  area_photo_url text,
+  area_photo_alt text not null default '',
+  area_photo_caption text not null default '',
+  area_cloudinary_public_id text,
   is_published boolean not null default false,
   internal_notes text,
   updated_by uuid references auth.users(id) on delete set null,
@@ -989,7 +996,12 @@ select
   lurah_message,
   lurah_extended_message,
   lurah_photo_url,
-  lurah_photo_caption
+  lurah_photo_caption,
+  hero_photo_url,
+  hero_photo_alt,
+  area_photo_url,
+  area_photo_alt,
+  area_photo_caption
 from public.village_profile
 where is_published = true;
 

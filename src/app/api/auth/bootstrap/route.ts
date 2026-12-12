@@ -201,6 +201,7 @@ export async function POST(request: NextRequest) {
       {
         ok: true,
         token: sessionData?.session?.access_token,
+        refreshToken: sessionData?.session?.refresh_token,
         user,
       },
       { status: 201 }

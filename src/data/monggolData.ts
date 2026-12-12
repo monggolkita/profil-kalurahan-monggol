@@ -75,6 +75,15 @@ export const VILLAGE_PROFILE: VillageProfile = {
       caption: 'Pimpinan Pemerintah Kalurahan Monggol, Kapanewon Saptosari.',
     },
   },
+  heroPhoto: {
+    assetKey: 'heroLandscape',
+    alt: 'Pemandangan lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul pada pagi hari',
+  },
+  areaPhoto: {
+    assetKey: 'agricultureTerraces',
+    alt: 'Bentang alam lahan pertanian terasering batu kapur di wilayah perbukitan Gunungkidul',
+    caption: 'Fig. 1 — Karakteristik lahan tegalan berteras di kawasan perbukitan kapur selatan Gunungkidul.',
+  },
 };
 
 export const VILLAGE_OFFICIALS: Official[] = [

@@ -1,11 +1,17 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { MediaImage } from '../../components/MediaImage';
 import { useVillageData } from '../../context/VillageDataContext';
-import { formatPublishedDate, slugifyText } from '../../lib/mediaUtils';
-import type { NewsArticle, NewsCategory, NewsKind, PublishStatus } from '../../types/village';
+import { formatPublishedDate, isSafeHttpUrl, slugifyText } from '../../lib/mediaUtils';
+import type {
+  NewsArticle,
+  NewsCategory,
+  NewsKind,
+  PublishStatus,
+  VillageImageRef,
+} from '../../types/village';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ImageUploader } from '../components/ImageUploader';
 import { PublishFormControls, StatusPillAction } from '../components/PublishBadgeControl';
@@ -56,8 +62,11 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState<Omit<NewsArticle, 'id'>>(createEmptyNewsDraft());
+  const formRef = useRef(form);
+  formRef.current = form;
   const [contentText, setContentText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const [previewArticle, setPreviewArticle] = useState<Omit<NewsArticle, 'id'> | null>(null);
@@ -136,10 +145,31 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
     }));
   };
 
+  const handleImageCommitted = async (nextImg: VillageImageRef) => {
+    if (!editingId) return;
+    try {
+      await updateNews(editingId, { image: nextImg });
+      onToast({
+        type: 'success',
+        text: 'Foto thumbnail berita langsung tersimpan dan diterapkan.',
+      });
+    } catch (err) {
+      onToast({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan foto thumbnail berita.',
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) {
+    const current = formRef.current;
+    if (!current.title.trim()) {
       onToast({ type: 'error', text: 'Judul berita atau pengumuman wajib diisi.' });
+      return;
+    }
+    if (current.image?.url?.trim() && !isSafeHttpUrl(current.image.url)) {
+      onToast({ type: 'error', text: 'Tautan gambar harus diawali https://, http://, atau /.' });
       return;
     }
 
@@ -149,9 +179,9 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
       .filter(Boolean);
 
     const payload: Omit<NewsArticle, 'id'> = {
-      ...form,
-      slug: form.slug.trim() || slugifyText(form.title),
-      content: paragraphs.length > 0 ? paragraphs : [form.excerpt.trim() || form.title.trim()],
+      ...current,
+      slug: current.slug.trim() || slugifyText(current.title),
+      content: paragraphs.length > 0 ? paragraphs : [current.excerpt.trim() || current.title.trim()],
     };
 
     setSaving(true);
@@ -214,6 +244,7 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
       {isFormOpen && (
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="bg-white border border-[#252B28]/15 rounded-xl p-6 space-y-5"
         >
           <div className="flex items-center justify-between pb-4 border-b border-[#252B28]/10">
@@ -237,7 +268,6 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
               </label>
               <input
                 type="text"
-                required
                 value={form.title}
                 onChange={(e) => handleTitleChange(e.target.value)}
                 placeholder="Contoh: Musyawarah Padukuhan Persiapan Musim Tanam"
@@ -252,7 +282,7 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
               <input
                 type="text"
                 value={form.slug}
-                onChange={(e) => setForm({ ...form, slug: slugifyText(e.target.value) })}
+                onChange={(e) => setForm((prev) => ({ ...prev, slug: slugifyText(e.target.value) }))}
                 placeholder="musyawarah-padukuhan-persiapan"
                 className="w-full px-3.5 py-2.5 bg-[#F7F6F0] border border-[#252B28]/15 rounded-lg text-xs font-mono focus:border-[#376B4D] focus:outline-none"
               />
@@ -265,7 +295,9 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
                 </label>
                 <select
                   value={form.kind}
-                  onChange={(e) => setForm({ ...form, kind: e.target.value as NewsKind })}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, kind: e.target.value as NewsKind }))
+                  }
                   className="w-full px-3 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                 >
                   <option value="Berita">Berita</option>
@@ -279,7 +311,9 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
                 </label>
                 <select
                   value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value as NewsCategory })}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, category: e.target.value as NewsCategory }))
+                  }
                   className="w-full px-3 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                 >
                   {CATEGORIES.map((c) => (
@@ -298,7 +332,7 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
               <input
                 type="text"
                 value={form.publishedAt}
-                onChange={(e) => setForm({ ...form, publishedAt: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, publishedAt: e.target.value }))}
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               />
             </div>
@@ -314,12 +348,12 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
                     form.publishedTimestamp ? form.publishedTimestamp.slice(0, 10) : ''
                   }
                   onChange={(e) =>
-                    setForm({
-                      ...form,
+                    setForm((prev) => ({
+                      ...prev,
                       publishedTimestamp: e.target.value
                         ? `${e.target.value}T08:00:00+07:00`
                         : undefined,
-                    })
+                    }))
                   }
                   className="w-full px-3 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                 />
@@ -332,7 +366,9 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
                 <input
                   type="text"
                   value={form.authorPlaceholder}
-                  onChange={(e) => setForm({ ...form, authorPlaceholder: e.target.value })}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, authorPlaceholder: e.target.value }))
+                  }
                   className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
                 />
               </div>
@@ -342,14 +378,16 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
           <PublishFormControls
             status={form.status}
             isPrototype={form.isPrototype}
-            onStatusChange={(next) => setForm({ ...form, status: next })}
-            onPrototypeChange={(next) => setForm({ ...form, isPrototype: next })}
+            onStatusChange={(next) => setForm((prev) => ({ ...prev, status: next }))}
+            onPrototypeChange={(next) => setForm((prev) => ({ ...prev, isPrototype: next }))}
           />
 
           <ImageUploader
             label="Thumbnail Berita"
             value={form.image}
-            onChange={(nextImg) => setForm({ ...form, image: nextImg })}
+            onChange={(nextImg) => setForm((prev) => ({ ...prev, image: nextImg }))}
+            onMediaCommitted={editingId ? (nextImg) => void handleImageCommitted(nextImg) : undefined}
+            onUploadingChange={setUploadingImage}
           />
 
           <div>
@@ -360,10 +398,10 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
               type="text"
               value={form.image.caption || ''}
               onChange={(e) =>
-                setForm({
-                  ...form,
-                  image: { ...form.image, caption: e.target.value },
-                })
+                setForm((prev) => ({
+                  ...prev,
+                  image: { ...prev.image, caption: e.target.value },
+                }))
               }
               placeholder="Contoh: Warga bergotong royong membersihkan saluran air padukuhan"
               className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
@@ -376,9 +414,8 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
             </label>
             <textarea
               rows={2}
-              required
               value={form.excerpt}
-              onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, excerpt: e.target.value }))}
               placeholder="Ringkasan 1-2 kalimat yang tampil di kartu berita..."
               className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
@@ -390,7 +427,6 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
             </label>
             <textarea
               rows={6}
-              required
               value={contentText}
               onChange={(e) => setContentText(e.target.value)}
               placeholder="Tulis isi lengkap berita atau pengumuman di sini..."
@@ -426,7 +462,7 @@ export const NewsModule: React.FC<NewsModuleProps> = ({ onToast }) => {
               </button>
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || uploadingImage}
                 className="px-5 py-2 min-h-[40px] rounded-lg bg-[#234B38] hover:bg-[#376B4D] text-white text-sm font-semibold transition-colors disabled:opacity-60"
               >
                 {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Berita'}

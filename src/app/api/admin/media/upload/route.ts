@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Berkas gambar tidak valid.' }, { status: 400 });
   }
 
-  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUri);
+  const match = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUri);
   if (!match) {
     return NextResponse.json(
       { error: 'Format gambar harus JPG, PNG, atau WebP.' },

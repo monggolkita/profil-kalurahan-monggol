@@ -31,9 +31,15 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
     adminData.profile.lurahWelcome.extendedMessage.join('\n\n')
   );
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const savingPhotoRef = useRef(false);
+  const isDirtyRef = useRef(false);
+  const dirtyVersionRef = useRef(0);
+  const formRef = useRef<VillageProfile>(form);
+  formRef.current = form;
 
   useEffect(() => {
+    if (isDirtyRef.current) return;
     setForm(structuredClone(adminData.profile));
     setHistoryText(adminData.profile.historyParagraphs.join('\n\n'));
     setMissionsText(adminData.profile.missions.join('\n'));
@@ -71,16 +77,23 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
       return;
     }
 
+    const versionAtSaveStart = dirtyVersionRef.current;
     setSaving(true);
     try {
       const updated = buildPayload(targetForm, publishOverride);
-      await saveProfile(updated);
-      setForm(updated);
+      const saved = await saveProfile(updated);
+      if (dirtyVersionRef.current === versionAtSaveStart) {
+        isDirtyRef.current = false;
+        setForm(structuredClone(saved));
+        setHistoryText(saved.historyParagraphs.join('\n\n'));
+        setMissionsText(saved.missions.join('\n'));
+        setExtendedSambutanText(saved.lurahWelcome.extendedMessage.join('\n\n'));
+      }
       onToast({
         type: 'success',
         text:
           successText ||
-          (updated.isPublished
+          (saved.isPublished
             ? 'Profil Kalurahan Monggol disimpan dan ditampilkan di website publik.'
             : 'Profil Kalurahan Monggol disimpan sebagai draf.'),
       });
@@ -96,28 +109,37 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
 
   const handleSaveAndPublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    await persistProfile(form, true);
+    await persistProfile(formRef.current, true);
   };
 
   const handleLurahPhotoStateChange = (nextPhoto: VillageImageRef) => {
-    setForm((prev) => ({
-      ...prev,
-      lurahWelcome: {
-        ...prev.lurahWelcome,
-        photo: nextPhoto,
-      },
-    }));
+    dirtyVersionRef.current += 1;
+    isDirtyRef.current = true;
+    setForm((prev) => {
+      const updated: VillageProfile = {
+        ...prev,
+        lurahWelcome: {
+          ...prev.lurahWelcome,
+          photo: nextPhoto,
+        },
+      };
+      formRef.current = updated;
+      return updated;
+    });
   };
 
   const handleLurahPhotoCommitted = async (nextPhoto: VillageImageRef) => {
+    dirtyVersionRef.current += 1;
+    const latest = formRef.current;
     const nextForm: VillageProfile = {
-      ...form,
+      ...latest,
       isPublished: true,
       lurahWelcome: {
-        ...form.lurahWelcome,
+        ...latest.lurahWelcome,
         photo: nextPhoto,
       },
     };
+    formRef.current = nextForm;
     setForm(nextForm);
 
     if (savingPhotoRef.current) return;
@@ -136,11 +158,99 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
     }
   };
 
+  const handleHeroPhotoStateChange = (nextPhoto: VillageImageRef) => {
+    dirtyVersionRef.current += 1;
+    isDirtyRef.current = true;
+    setForm((prev) => {
+      const updated: VillageProfile = {
+        ...prev,
+        heroPhoto: nextPhoto,
+      };
+      formRef.current = updated;
+      return updated;
+    });
+  };
+
+  const handleHeroPhotoCommitted = async (nextPhoto: VillageImageRef) => {
+    dirtyVersionRef.current += 1;
+    const latest = formRef.current;
+    const nextForm: VillageProfile = {
+      ...latest,
+      isPublished: true,
+      heroPhoto: nextPhoto,
+    };
+    formRef.current = nextForm;
+    setForm(nextForm);
+
+    if (savingPhotoRef.current) return;
+
+    savingPhotoRef.current = true;
+    try {
+      await persistProfile(
+        nextForm,
+        true,
+        nextPhoto.url
+          ? 'Foto Sampul Utama (Hero) berhasil diperbarui dan tampil di portal publik.'
+          : 'Foto Sampul Utama dikembalikan ke gambar bawaan portal.'
+      );
+    } finally {
+      savingPhotoRef.current = false;
+    }
+  };
+
+  const handleAreaPhotoStateChange = (nextPhoto: VillageImageRef) => {
+    dirtyVersionRef.current += 1;
+    isDirtyRef.current = true;
+    setForm((prev) => {
+      const updated: VillageProfile = {
+        ...prev,
+        areaPhoto: nextPhoto,
+      };
+      formRef.current = updated;
+      return updated;
+    });
+  };
+
+  const handleAreaPhotoCommitted = async (nextPhoto: VillageImageRef) => {
+    dirtyVersionRef.current += 1;
+    const latest = formRef.current;
+    const nextForm: VillageProfile = {
+      ...latest,
+      isPublished: true,
+      areaPhoto: nextPhoto,
+    };
+    formRef.current = nextForm;
+    setForm(nextForm);
+
+    if (savingPhotoRef.current) return;
+
+    savingPhotoRef.current = true;
+    try {
+      await persistProfile(
+        nextForm,
+        true,
+        nextPhoto.url
+          ? 'Foto Wilayah / Lahan Pertanian berhasil diperbarui dan tampil di beranda publik.'
+          : 'Foto Wilayah dikembalikan ke gambar bawaan portal.'
+      );
+    } finally {
+      savingPhotoRef.current = false;
+    }
+  };
+
   const boundariesToRender =
     form.boundaries.length > 0 ? form.boundaries : DEFAULT_BOUNDARIES;
 
   return (
-    <form onSubmit={handleSaveAndPublish} className="space-y-6">
+    <form
+      noValidate
+      onSubmit={handleSaveAndPublish}
+      onChangeCapture={() => {
+        dirtyVersionRef.current += 1;
+        isDirtyRef.current = true;
+      }}
+      className="space-y-6"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-[#234B38]">Profil Kalurahan</h2>
@@ -151,19 +261,25 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
           <button
             type="button"
-            disabled={saving}
-            onClick={() => void persistProfile(form, false)}
+            disabled={saving || uploadingPhoto}
+            onClick={() => void persistProfile(formRef.current, false)}
             className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-lg border border-[#252B28]/20 bg-white hover:bg-[#F7F6F0] text-[#234B38] text-sm font-medium transition-colors disabled:opacity-60"
           >
-            <span>Simpan sebagai Draf</span>
+            <span>{form.isPublished ? 'Tarik ke Draf (Sembunyikan)' : 'Simpan sebagai Draf'}</span>
           </button>
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || uploadingPhoto}
             className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[42px] rounded-lg bg-[#234B38] hover:bg-[#376B4D] text-white text-sm font-semibold transition-colors disabled:opacity-60"
           >
             <Save className="w-4 h-4" aria-hidden="true" />
-            <span>{saving ? 'Menyimpan...' : 'Simpan & Publikasikan'}</span>
+            <span>
+              {saving
+                ? 'Menyimpan...'
+                : form.isPublished
+                  ? 'Simpan Perubahan'
+                  : 'Simpan & Publikasikan'}
+            </span>
           </button>
         </div>
       </div>
@@ -180,8 +296,8 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
           </div>
           <button
             type="button"
-            disabled={saving}
-            onClick={() => void persistProfile(form, true)}
+            disabled={saving || uploadingPhoto}
+            onClick={() => void persistProfile(formRef.current, true)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-semibold transition-colors shrink-0 disabled:opacity-60"
           >
             <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
@@ -211,7 +327,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
           <input
             type="checkbox"
             checked={Boolean(form.isPublished)}
-            onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
+            onChange={(e) => setForm((prev) => ({ ...prev, isPublished: e.target.checked }))}
             className="mt-1 w-4 h-4 accent-[#234B38] rounded"
           />
           <span>
@@ -231,10 +347,75 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
           <textarea
             rows={2}
             value={form.internalNotes || ''}
-            onChange={(e) => setForm({ ...form, internalNotes: e.target.value })}
+            onChange={(e) => setForm((prev) => ({ ...prev, internalNotes: e.target.value }))}
             placeholder="Catatan verifikasi data bersama perangkat kalurahan..."
             className="w-full px-3.5 py-2.5 bg-[#F7F6F0] border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
           />
+        </div>
+      </section>
+
+      {/* Foto Sampul Utama & Wilayah */}
+      <section className="bg-white border border-[#252B28]/10 rounded-xl p-6 space-y-6">
+        <div className="pb-3 border-b border-[#252B28]/10">
+          <h3 className="text-base font-bold text-[#234B38]">
+            Foto Sampul Utama &amp; Gambaran Wilayah
+          </h3>
+          <p className="text-xs text-[#777D78] mt-1">
+            Ganti foto latar halaman utama (Hero), halaman Profil Kalurahan, serta foto bentang alam wilayah pada beranda.
+          </p>
+        </div>
+
+        <ImageUploader
+          label="Foto Sampul Utama (Hero Beranda &amp; Banner Profil)"
+          value={
+            form.heroPhoto || {
+              assetKey: 'heroLandscape',
+              alt: 'Pemandangan lanskap Kalurahan Monggol',
+            }
+          }
+          onChange={handleHeroPhotoStateChange}
+          onMediaCommitted={(nextPhoto) => void handleHeroPhotoCommitted(nextPhoto)}
+          onUploadingChange={setUploadingPhoto}
+          helperText="Otomatis tersimpan & tampil di banner utama website publik."
+        />
+
+        <div className="pt-4 border-t border-[#252B28]/10 space-y-3">
+          <ImageUploader
+            label="Foto Bentang Wilayah / Lahan Pertanian (Beranda)"
+            value={
+              form.areaPhoto || {
+                assetKey: 'agricultureTerraces',
+                alt: 'Bentang alam lahan pertanian Kalurahan Monggol',
+              }
+            }
+            onChange={handleAreaPhotoStateChange}
+            onMediaCommitted={(nextPhoto) => void handleAreaPhotoCommitted(nextPhoto)}
+            onUploadingChange={setUploadingPhoto}
+            helperText="Otomatis tersimpan & tampil pada bagian Profil Kalurahan di beranda."
+          />
+          <div>
+            <label className="block text-xs font-medium text-[#777D78] mb-1">
+              Keterangan / Caption Foto Wilayah (Opsional)
+            </label>
+            <input
+              type="text"
+              value={form.areaPhoto?.caption || ''}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  areaPhoto: {
+                    ...(prev.areaPhoto || {
+                      assetKey: 'agricultureTerraces',
+                      alt: 'Bentang alam lahan pertanian Kalurahan Monggol',
+                    }),
+                    caption: e.target.value,
+                  },
+                }))
+              }
+              placeholder="Contoh: Fig. 1 — Karakteristik lahan tegalan berteras di kawasan perbukitan kapur selatan Gunungkidul."
+              className="w-full px-3.5 py-2 border border-[#252B28]/15 rounded-lg text-xs focus:border-[#376B4D] focus:outline-none"
+            />
+          </div>
         </div>
       </section>
 
@@ -249,9 +430,8 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <label className="block text-sm font-semibold text-[#234B38] mb-1">Nama Kalurahan</label>
             <input
               type="text"
-              required
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -260,7 +440,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <input
               type="text"
               value={form.tagline}
-              onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, tagline: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -272,7 +452,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <input
               type="text"
               value={form.kapanewon}
-              onChange={(e) => setForm({ ...form, kapanewon: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, kapanewon: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -281,7 +461,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <input
               type="text"
               value={form.kabupaten}
-              onChange={(e) => setForm({ ...form, kabupaten: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, kabupaten: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -290,7 +470,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <input
               type="text"
               value={form.provinsi}
-              onChange={(e) => setForm({ ...form, provinsi: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, provinsi: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -301,7 +481,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
           <textarea
             rows={3}
             value={form.shortDescription}
-            onChange={(e) => setForm({ ...form, shortDescription: e.target.value })}
+            onChange={(e) => setForm((prev) => ({ ...prev, shortDescription: e.target.value }))}
             className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
           />
         </div>
@@ -312,7 +492,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <textarea
               rows={3}
               value={form.geographyOverview}
-              onChange={(e) => setForm({ ...form, geographyOverview: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, geographyOverview: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -321,7 +501,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <textarea
               rows={3}
               value={form.areaOverview}
-              onChange={(e) => setForm({ ...form, areaOverview: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, areaOverview: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -332,12 +512,17 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <label className="block text-sm font-semibold text-[#234B38]">Batas Wilayah Kalurahan</label>
             <button
               type="button"
-              onClick={() =>
-                setForm({
-                  ...form,
-                  boundaries: [...boundariesToRender, { direction: '', neighbor: '' }],
-                })
-              }
+              onClick={() => {
+                isDirtyRef.current = true;
+                setForm((prev) => {
+                  const currentBounds =
+                    prev.boundaries.length > 0 ? prev.boundaries : DEFAULT_BOUNDARIES;
+                  return {
+                    ...prev,
+                    boundaries: [...currentBounds, { direction: '', neighbor: '' }],
+                  };
+                });
+              }}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#252B28]/15 text-xs font-semibold text-[#234B38] hover:bg-[#F7F6F0]"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -351,9 +536,13 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
                   type="text"
                   value={item.direction}
                   onChange={(e) => {
-                    const next = [...boundariesToRender];
-                    next[idx] = { ...next[idx], direction: e.target.value };
-                    setForm({ ...form, boundaries: next });
+                    const val = e.target.value;
+                    setForm((prev) => {
+                      const base = prev.boundaries.length > 0 ? prev.boundaries : DEFAULT_BOUNDARIES;
+                      const next = [...base];
+                      next[idx] = { ...next[idx], direction: val };
+                      return { ...prev, boundaries: next };
+                    });
                   }}
                   placeholder="Arah (mis. Utara)"
                   className="w-28 px-2.5 py-2 bg-white border border-[#252B28]/15 rounded-lg text-xs font-semibold text-[#234B38]"
@@ -362,21 +551,29 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
                   type="text"
                   value={item.neighbor}
                   onChange={(e) => {
-                    const next = [...boundariesToRender];
-                    next[idx] = { ...next[idx], neighbor: e.target.value };
-                    setForm({ ...form, boundaries: next });
+                    const val = e.target.value;
+                    setForm((prev) => {
+                      const base = prev.boundaries.length > 0 ? prev.boundaries : DEFAULT_BOUNDARIES;
+                      const next = [...base];
+                      next[idx] = { ...next[idx], neighbor: val };
+                      return { ...prev, boundaries: next };
+                    });
                   }}
                   placeholder="Berbatasan dengan..."
                   className="flex-1 px-2.5 py-2 bg-white border border-[#252B28]/15 rounded-lg text-xs"
                 />
                 <button
                   type="button"
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      boundaries: boundariesToRender.filter((_, i) => i !== idx),
-                    })
-                  }
+                  onClick={() => {
+                    isDirtyRef.current = true;
+                    setForm((prev) => {
+                      const base = prev.boundaries.length > 0 ? prev.boundaries : DEFAULT_BOUNDARIES;
+                      return {
+                        ...prev,
+                        boundaries: base.filter((_, i) => i !== idx),
+                      };
+                    });
+                  }}
                   className="p-1.5 rounded-lg text-[#DC2626] hover:bg-[#DC2626]/10"
                   aria-label="Hapus batas wilayah"
                 >
@@ -399,7 +596,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
           <textarea
             rows={2}
             value={form.historySummary}
-            onChange={(e) => setForm({ ...form, historySummary: e.target.value })}
+            onChange={(e) => setForm((prev) => ({ ...prev, historySummary: e.target.value }))}
             className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
           />
         </div>
@@ -421,7 +618,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
           <textarea
             rows={2}
             value={form.vision}
-            onChange={(e) => setForm({ ...form, vision: e.target.value })}
+            onChange={(e) => setForm((prev) => ({ ...prev, vision: e.target.value }))}
             placeholder="Rumusan visi pembangunan Kalurahan Monggol..."
             className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
           />
@@ -453,10 +650,10 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
               type="text"
               value={form.lurahWelcome.namePlaceholder}
               onChange={(e) =>
-                setForm({
-                  ...form,
-                  lurahWelcome: { ...form.lurahWelcome, namePlaceholder: e.target.value },
-                })
+                setForm((prev) => ({
+                  ...prev,
+                  lurahWelcome: { ...prev.lurahWelcome, namePlaceholder: e.target.value },
+                }))
               }
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
@@ -467,10 +664,10 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
               type="text"
               value={form.lurahWelcome.position}
               onChange={(e) =>
-                setForm({
-                  ...form,
-                  lurahWelcome: { ...form.lurahWelcome, position: e.target.value },
-                })
+                setForm((prev) => ({
+                  ...prev,
+                  lurahWelcome: { ...prev.lurahWelcome, position: e.target.value },
+                }))
               }
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
@@ -483,10 +680,10 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             rows={3}
             value={form.lurahWelcome.message}
             onChange={(e) =>
-              setForm({
-                ...form,
-                lurahWelcome: { ...form.lurahWelcome, message: e.target.value },
-              })
+              setForm((prev) => ({
+                ...prev,
+                lurahWelcome: { ...prev.lurahWelcome, message: e.target.value },
+              }))
             }
             className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm leading-relaxed focus:border-[#376B4D] focus:outline-none"
           />
@@ -511,6 +708,7 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             value={form.lurahWelcome.photo}
             onChange={handleLurahPhotoStateChange}
             onMediaCommitted={(nextPhoto) => void handleLurahPhotoCommitted(nextPhoto)}
+            onUploadingChange={setUploadingPhoto}
             helperText="Otomatis tersimpan & tampil di portal publik setelah diunggah."
           />
           <div>
@@ -521,13 +719,13 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
               type="text"
               value={form.lurahWelcome.photo.caption || ''}
               onChange={(e) =>
-                setForm({
-                  ...form,
+                setForm((prev) => ({
+                  ...prev,
                   lurahWelcome: {
-                    ...form.lurahWelcome,
-                    photo: { ...form.lurahWelcome.photo, caption: e.target.value },
+                    ...prev.lurahWelcome,
+                    photo: { ...prev.lurahWelcome.photo, caption: e.target.value },
                   },
-                })
+                }))
               }
               placeholder="Contoh: Lurah Kalurahan Monggol, Periode 2021–2027"
               className="w-full px-3.5 py-2 border border-[#252B28]/15 rounded-lg text-xs focus:border-[#376B4D] focus:outline-none"
@@ -541,7 +739,9 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <input
               type="text"
               value={form.officeAddressPlaceholder}
-              onChange={(e) => setForm({ ...form, officeAddressPlaceholder: e.target.value })}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, officeAddressPlaceholder: e.target.value }))
+              }
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -550,7 +750,9 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
             <input
               type="text"
               value={form.serviceHoursPlaceholder}
-              onChange={(e) => setForm({ ...form, serviceHoursPlaceholder: e.target.value })}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, serviceHoursPlaceholder: e.target.value }))
+              }
               placeholder="Contoh: Senin – Kamis: 08.00 – 15.00 WIB · Jumat: 08.00 – 11.30 WIB"
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
@@ -561,10 +763,10 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
               type="text"
               value={form.contactPlaceholder.phone}
               onChange={(e) =>
-                setForm({
-                  ...form,
-                  contactPlaceholder: { ...form.contactPlaceholder, phone: e.target.value },
-                })
+                setForm((prev) => ({
+                  ...prev,
+                  contactPlaceholder: { ...prev.contactPlaceholder, phone: e.target.value },
+                }))
               }
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
@@ -575,10 +777,10 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
               type="email"
               value={form.contactPlaceholder.email}
               onChange={(e) =>
-                setForm({
-                  ...form,
-                  contactPlaceholder: { ...form.contactPlaceholder, email: e.target.value },
-                })
+                setForm((prev) => ({
+                  ...prev,
+                  contactPlaceholder: { ...prev.contactPlaceholder, email: e.target.value },
+                }))
               }
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
@@ -589,10 +791,10 @@ export const ProfileModule: React.FC<ProfileModuleProps> = ({ onToast }) => {
               type="text"
               value={form.contactPlaceholder.website}
               onChange={(e) =>
-                setForm({
-                  ...form,
-                  contactPlaceholder: { ...form.contactPlaceholder, website: e.target.value },
-                })
+                setForm((prev) => ({
+                  ...prev,
+                  contactPlaceholder: { ...prev.contactPlaceholder, website: e.target.value },
+                }))
               }
               placeholder="Contoh: https://monggol-saptosari.gunungkidulkab.go.id"
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"

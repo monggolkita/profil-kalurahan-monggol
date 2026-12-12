@@ -103,7 +103,11 @@ export async function POST(request: NextRequest) {
       isActive: Boolean(adminRow.is_active),
       createdAt: adminRow.created_at ? String(adminRow.created_at) : undefined,
     };
-    return NextResponse.json({ token: data.session.access_token, user });
+    return NextResponse.json({
+      token: data.session.access_token,
+      refreshToken: data.session.refresh_token,
+      user,
+    });
   }
 
   if (!isLocalFallbackAllowed()) {

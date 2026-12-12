@@ -39,6 +39,91 @@ export type PublishableTable =
   | 'umkm_products'
   | 'gallery_photos';
 
+const SITE_MEDIA_HERO_ID = '__site_media_hero__';
+const SITE_MEDIA_AREA_ID = '__site_media_area__';
+const SITE_MEDIA_IDS = new Set([SITE_MEDIA_HERO_ID, SITE_MEDIA_AREA_ID]);
+
+const OPTIONAL_SUPABASE_COLUMNS = new Set([
+  'lurah_photo_caption',
+  'lurah_cloudinary_public_id',
+  'hero_photo_url',
+  'hero_photo_alt',
+  'hero_cloudinary_public_id',
+  'area_photo_url',
+  'area_photo_alt',
+  'area_photo_caption',
+  'area_cloudinary_public_id',
+  'cloudinary_public_id',
+  'image_caption',
+]);
+
+function extractMissingColumnName(error?: { code?: string; message?: string } | null): string | null {
+  if (!error) return null;
+  const msg = error.message || '';
+  const isColumnErr =
+    error.code === 'PGRST204' ||
+    error.code === '42703' ||
+    msg.toLowerCase().includes('schema cache') ||
+    msg.toLowerCase().includes('column');
+  if (!isColumnErr) return null;
+
+  const pgrstMatch = /Could not find the '([a-zA-Z0-9_]+)' column/i.exec(msg);
+  if (pgrstMatch?.[1]) return pgrstMatch[1];
+
+  const pgMatch = /column "([a-zA-Z0-9_]+)"/i.exec(msg);
+  if (pgMatch?.[1]) return pgMatch[1];
+
+  for (const col of OPTIONAL_SUPABASE_COLUMNS) {
+    if (msg.toLowerCase().includes(col)) return col;
+  }
+  return null;
+}
+
+async function mutateWithOptionalColumnRetry(
+  payload: Record<string, unknown>,
+  exec: (row: Record<string, unknown>) => PromiseLike<{
+    data: unknown;
+    error: { code?: string; message?: string } | null;
+  }>
+): Promise<{
+  data: Record<string, unknown> | null;
+  error: { code?: string; message?: string } | null;
+  strippedColumns: Set<string>;
+}> {
+  const current: Record<string, unknown> = { ...payload };
+  const strippedColumns = new Set<string>();
+  for (let attempt = 0; attempt <= OPTIONAL_SUPABASE_COLUMNS.size; attempt++) {
+    const res = await exec(current);
+    if (!res.error) {
+      return {
+        data: (res.data as Record<string, unknown> | null) ?? null,
+        error: null,
+        strippedColumns,
+      };
+    }
+    const missingCol = extractMissingColumnName(res.error);
+    if (
+      missingCol &&
+      OPTIONAL_SUPABASE_COLUMNS.has(missingCol) &&
+      Object.prototype.hasOwnProperty.call(current, missingCol)
+    ) {
+      delete current[missingCol];
+      strippedColumns.add(missingCol);
+      continue;
+    }
+    return {
+      data: (res.data as Record<string, unknown> | null) ?? null,
+      error: res.error,
+      strippedColumns,
+    };
+  }
+  return {
+    data: null,
+    error: { message: 'Gagal menyimpan data setelah menyesuaikan kolom database.' },
+    strippedColumns,
+  };
+}
+
 function buildMinimalUnpublishedProfile(): VillageProfile {
   return {
     id: 'kalurahan-monggol',
@@ -72,6 +157,16 @@ function buildMinimalUnpublishedProfile(): VillageProfile {
         assetKey: 'lurahPortrait',
         alt: 'Potret Lurah Monggol',
       },
+    },
+    heroPhoto: {
+      assetKey: 'heroLandscape',
+      alt: 'Pemandangan lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul pada pagi hari',
+    },
+    areaPhoto: {
+      assetKey: 'agricultureTerraces',
+      alt: 'Bentang alam lahan pertanian terasering batu kapur di wilayah perbukitan Gunungkidul',
+      caption:
+        'Fig. 1 — Karakteristik lahan tegalan berteras di kawasan perbukitan kapur selatan Gunungkidul.',
     },
     isPublished: false,
   };
@@ -112,7 +207,11 @@ function buildEmptyPublicDatabase(): VillageDatabase {
 
 function mapProfileRow(
   p: Record<string, unknown> | null,
-  includeInternal: boolean
+  includeInternal: boolean,
+  mediaFallbacks?: {
+    heroRow?: Record<string, unknown> | null;
+    areaRow?: Record<string, unknown> | null;
+  }
 ): VillageProfile {
   if (!p) {
     return buildMinimalUnpublishedProfile();
@@ -120,6 +219,38 @@ function mapProfileRow(
 
   const lurahName = String(p.lurah_name || 'Lurah Monggol');
   const lurahPhotoUrl = p.lurah_photo_url ? String(p.lurah_photo_url) : undefined;
+
+  const hasHeroColumn = Object.prototype.hasOwnProperty.call(p, 'hero_photo_url');
+  const fallbackHeroUrl = !hasHeroColumn
+    ? sanitizeHttpUrl(mediaFallbacks?.heroRow?.value ? String(mediaFallbacks.heroRow.value) : undefined)
+    : undefined;
+  const heroPhotoUrl =
+    (p.hero_photo_url ? sanitizeHttpUrl(String(p.hero_photo_url)) : undefined) || fallbackHeroUrl;
+  const heroAlt =
+    (p.hero_photo_alt ? String(p.hero_photo_alt) : '') ||
+    (!hasHeroColumn && mediaFallbacks?.heroRow?.label
+      ? String(mediaFallbacks.heroRow.label)
+      : '') ||
+    'Pemandangan lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul pada pagi hari';
+
+  const hasAreaColumn = Object.prototype.hasOwnProperty.call(p, 'area_photo_url');
+  const fallbackAreaUrl = !hasAreaColumn
+    ? sanitizeHttpUrl(mediaFallbacks?.areaRow?.value ? String(mediaFallbacks.areaRow.value) : undefined)
+    : undefined;
+  const areaPhotoUrl =
+    (p.area_photo_url ? sanitizeHttpUrl(String(p.area_photo_url)) : undefined) || fallbackAreaUrl;
+  const areaAlt =
+    (p.area_photo_alt ? String(p.area_photo_alt) : '') ||
+    (!hasAreaColumn && mediaFallbacks?.areaRow?.label
+      ? String(mediaFallbacks.areaRow.label)
+      : '') ||
+    'Bentang alam lahan pertanian terasering batu kapur di wilayah perbukitan Gunungkidul';
+  const areaCaption =
+    p.area_photo_caption !== undefined
+      ? String(p.area_photo_caption || '')
+      : !hasAreaColumn && mediaFallbacks?.areaRow?.note !== undefined
+        ? String(mediaFallbacks.areaRow.note || '')
+        : 'Fig. 1 — Karakteristik lahan tegalan berteras di kawasan perbukitan kapur selatan Gunungkidul.';
 
   return {
     id: String(p.id || 'kalurahan-monggol'),
@@ -164,6 +295,25 @@ function mapProfileRow(
         caption: p.lurah_photo_caption ? String(p.lurah_photo_caption) : undefined,
         alt: `Foto ${lurahName}`,
       },
+    },
+    heroPhoto: {
+      url: heroPhotoUrl,
+      assetKey: heroPhotoUrl ? undefined : 'heroLandscape',
+      cloudinaryPublicId:
+        includeInternal && p.hero_cloudinary_public_id
+          ? String(p.hero_cloudinary_public_id)
+          : undefined,
+      alt: heroAlt,
+    },
+    areaPhoto: {
+      url: areaPhotoUrl,
+      assetKey: areaPhotoUrl ? undefined : 'agricultureTerraces',
+      cloudinaryPublicId:
+        includeInternal && p.area_cloudinary_public_id
+          ? String(p.area_cloudinary_public_id)
+          : undefined,
+      caption: areaCaption || undefined,
+      alt: areaAlt,
     },
     ...(includeInternal
       ? {
@@ -344,7 +494,12 @@ async function fetchPublicFromSupabase(supabase: SupabaseClient): Promise<Villag
     umkmRes,
     galleryRes,
   ] = await Promise.all([
-    supabase.from('public_village_profile').select('*').limit(1).maybeSingle(),
+    supabase
+      .from('public_village_profile')
+      .select('*')
+      .order('id', { ascending: true })
+      .limit(1)
+      .maybeSingle(),
     supabase.from('public_officials').select('*').order('display_order', { ascending: true }),
     supabase
       .from('public_infographics_summary')
@@ -402,19 +557,29 @@ async function fetchPublicFromSupabase(supabase: SupabaseClient): Promise<Villag
     percentage: Number(d.percentage ?? 0),
   }));
 
+  const rawStats = (statsRes.data || []) as Record<string, unknown>[];
+  const heroMediaRow = rawStats.find((s) => String(s.id) === SITE_MEDIA_HERO_ID) || null;
+  const areaMediaRow = rawStats.find((s) => String(s.id) === SITE_MEDIA_AREA_ID) || null;
+
   return {
-    profile: mapProfileRow((profileRes.data as Record<string, unknown> | null) || null, false),
+    profile: mapProfileRow(
+      (profileRes.data as Record<string, unknown> | null) || null,
+      false,
+      { heroRow: heroMediaRow, areaRow: areaMediaRow }
+    ),
     officials: (officialsRes.data || []).map((o) =>
       mapOfficialRow(o as Record<string, unknown>, false)
     ),
     infographics: {
-      summaryStats: (statsRes.data || []).map((s) => ({
-        id: String(s.id),
-        label: String(s.label),
-        value: String(s.value),
-        unit: String(s.unit || ''),
-        note: String(s.note || ''),
-      })),
+      summaryStats: rawStats
+        .filter((s) => !SITE_MEDIA_IDS.has(String(s.id)))
+        .map((s) => ({
+          id: String(s.id),
+          label: String(s.label),
+          value: String(s.value),
+          unit: String(s.unit || ''),
+          note: String(s.note || ''),
+        })),
       ageDistribution: demos
         .filter((d) => d.category === 'age')
         .map(({ label, count, percentage }) => ({ label, count, percentage })),
@@ -462,7 +627,12 @@ async function fetchAdminFromSupabase(supabase: SupabaseClient): Promise<Village
     umkmRes,
     galleryRes,
   ] = await Promise.all([
-    supabase.from('village_profile').select('*').limit(1).maybeSingle(),
+    supabase
+      .from('village_profile')
+      .select('*')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
     supabase.from('officials').select('*').order('display_order', { ascending: true }),
     supabase.from('infographics_summary').select('*').order('display_order', { ascending: true }),
     supabase.from('demographics').select('*').order('display_order', { ascending: true }),
@@ -499,21 +669,31 @@ async function fetchAdminFromSupabase(supabase: SupabaseClient): Promise<Village
     percentage: Number(d.percentage ?? 0),
   }));
 
+  const rawStats = (statsRes.data || []) as Record<string, unknown>[];
+  const heroMediaRow = rawStats.find((s) => String(s.id) === SITE_MEDIA_HERO_ID) || null;
+  const areaMediaRow = rawStats.find((s) => String(s.id) === SITE_MEDIA_AREA_ID) || null;
+
   return {
-    profile: mapProfileRow((profileRes.data as Record<string, unknown> | null) || null, true),
+    profile: mapProfileRow(
+      (profileRes.data as Record<string, unknown> | null) || null,
+      true,
+      { heroRow: heroMediaRow, areaRow: areaMediaRow }
+    ),
     officials: (officialsRes.data || []).map((o) =>
       mapOfficialRow(o as Record<string, unknown>, true)
     ),
     infographics: {
-      summaryStats: (statsRes.data || []).map((s) => ({
-        id: String(s.id),
-        label: String(s.label),
-        value: String(s.value),
-        unit: String(s.unit || ''),
-        note: String(s.note || ''),
-        isActive: Boolean(s.is_active),
-        isPrototype: Boolean(s.is_prototype),
-      })),
+      summaryStats: rawStats
+        .filter((s) => !SITE_MEDIA_IDS.has(String(s.id)))
+        .map((s) => ({
+          id: String(s.id),
+          label: String(s.label),
+          value: String(s.value),
+          unit: String(s.unit || ''),
+          note: String(s.note || ''),
+          isActive: Boolean(s.is_active),
+          isPrototype: Boolean(s.is_prototype),
+        })),
       ageDistribution: demos
         .filter((d) => d.category === 'age')
         .map(({ label, count, percentage }) => ({ label, count, percentage })),
@@ -646,14 +826,24 @@ export async function updateProfileServer(
   }
 
   const safeLurahPhotoUrl = sanitizeHttpUrl(payload.lurahWelcome?.photo?.url);
+  const safeHeroPhotoUrl = sanitizeHttpUrl(payload.heroPhoto?.url);
+  const safeAreaPhotoUrl = sanitizeHttpUrl(payload.areaPhoto?.url);
 
   if (mode === 'supabase') {
     const supabase = createSupabaseAuthedClient(token);
     if (!supabase) {
       throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
     }
-    const dbPayload = {
-      id: payload.id || 'kalurahan-monggol',
+    const { data: existingProfile } = await supabase
+      .from('village_profile')
+      .select('id')
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const targetProfileId = existingProfile?.id || payload.id || 'kalurahan-monggol';
+
+    const dbPayload: Record<string, unknown> = {
+      id: targetProfileId,
       name: payload.name.trim(),
       kapanewon: payload.kapanewon || 'Kapanewon Saptosari',
       kabupaten: payload.kabupaten || 'Kabupaten Gunungkidul',
@@ -679,35 +869,102 @@ export async function updateProfileServer(
       lurah_photo_url: safeLurahPhotoUrl || null,
       lurah_photo_caption: payload.lurahWelcome?.photo?.caption ?? '',
       lurah_cloudinary_public_id: payload.lurahWelcome?.photo?.cloudinaryPublicId || null,
+      hero_photo_url: safeHeroPhotoUrl || null,
+      hero_photo_alt:
+        payload.heroPhoto?.alt?.trim() ||
+        'Pemandangan lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul pada pagi hari',
+      hero_cloudinary_public_id: payload.heroPhoto?.cloudinaryPublicId || null,
+      area_photo_url: safeAreaPhotoUrl || null,
+      area_photo_alt:
+        payload.areaPhoto?.alt?.trim() ||
+        'Bentang alam lahan pertanian terasering batu kapur di wilayah perbukitan Gunungkidul',
+      area_photo_caption: payload.areaPhoto?.caption ?? '',
+      area_cloudinary_public_id: payload.areaPhoto?.cloudinaryPublicId || null,
       is_published: Boolean(payload.isPublished),
       internal_notes: payload.internalNotes ?? null,
     };
 
-    let { data, error } = await supabase
-      .from('village_profile')
-      .upsert(dbPayload, { onConflict: 'id' })
-      .select('*')
-      .single();
-
-    if (
-      error &&
-      (error.code === 'PGRST204' ||
-        error.code === '42703' ||
-        (error.message || '').toLowerCase().includes('lurah_photo_caption'))
-    ) {
-      const { lurah_photo_caption: _omitted, ...legacyPayload } = dbPayload;
-      void _omitted;
-      const retry = await supabase
-        .from('village_profile')
-        .upsert(legacyPayload, { onConflict: 'id' })
-        .select('*')
-        .single();
-      data = retry.data;
-      error = retry.error;
-    }
+    const { data, error, strippedColumns } = await mutateWithOptionalColumnRetry(
+      dbPayload,
+      (row) =>
+        supabase.from('village_profile').upsert(row, { onConflict: 'id' }).select('*').single()
+    );
 
     if (error) throw mapSupabaseWriteError(error, 'Gagal menyimpan profil kalurahan.');
-    return mapProfileRow(data as Record<string, unknown>, true);
+
+    let heroFallbackRow: Record<string, unknown> | null = null;
+    let areaFallbackRow: Record<string, unknown> | null = null;
+
+    if (strippedColumns.has('hero_photo_url') && payload.heroPhoto !== undefined) {
+      if (safeHeroPhotoUrl) {
+        const { data: savedHeroRow } = await supabase
+          .from('infographics_summary')
+          .upsert({
+            id: SITE_MEDIA_HERO_ID,
+            label:
+              payload.heroPhoto.alt?.trim() ||
+              'Pemandangan lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul pada pagi hari',
+            value: safeHeroPhotoUrl,
+            unit: '',
+            note: '',
+            display_order: -99,
+            is_active: true,
+            is_prototype: false,
+          })
+          .select('*')
+          .maybeSingle();
+        heroFallbackRow = (savedHeroRow as Record<string, unknown> | null) || null;
+      } else {
+        await supabase.from('infographics_summary').delete().eq('id', SITE_MEDIA_HERO_ID);
+      }
+    } else if (!strippedColumns.has('hero_photo_url')) {
+      await supabase.from('infographics_summary').delete().eq('id', SITE_MEDIA_HERO_ID);
+    } else {
+      const { data: existingHeroRow } = await supabase
+        .from('infographics_summary')
+        .select('*')
+        .eq('id', SITE_MEDIA_HERO_ID)
+        .maybeSingle();
+      heroFallbackRow = (existingHeroRow as Record<string, unknown> | null) || null;
+    }
+
+    if (strippedColumns.has('area_photo_url') && payload.areaPhoto !== undefined) {
+      if (safeAreaPhotoUrl || payload.areaPhoto.caption !== undefined) {
+        const { data: savedAreaRow } = await supabase
+          .from('infographics_summary')
+          .upsert({
+            id: SITE_MEDIA_AREA_ID,
+            label:
+              payload.areaPhoto.alt?.trim() ||
+              'Bentang alam lahan pertanian terasering batu kapur di wilayah perbukitan Gunungkidul',
+            value: safeAreaPhotoUrl || '',
+            unit: '',
+            note: payload.areaPhoto.caption ?? '',
+            display_order: -98,
+            is_active: true,
+            is_prototype: false,
+          })
+          .select('*')
+          .maybeSingle();
+        areaFallbackRow = (savedAreaRow as Record<string, unknown> | null) || null;
+      } else {
+        await supabase.from('infographics_summary').delete().eq('id', SITE_MEDIA_AREA_ID);
+      }
+    } else if (!strippedColumns.has('area_photo_url')) {
+      await supabase.from('infographics_summary').delete().eq('id', SITE_MEDIA_AREA_ID);
+    } else {
+      const { data: existingAreaRow } = await supabase
+        .from('infographics_summary')
+        .select('*')
+        .eq('id', SITE_MEDIA_AREA_ID)
+        .maybeSingle();
+      areaFallbackRow = (existingAreaRow as Record<string, unknown> | null) || null;
+    }
+
+    return mapProfileRow(data as Record<string, unknown>, true, {
+      heroRow: heroFallbackRow,
+      areaRow: areaFallbackRow,
+    });
   }
 
   if (!isLocalFallbackAllowed()) {
@@ -735,6 +992,24 @@ export async function updateProfileServer(
             : db.profile.lurahWelcome.photo.assetKey,
       },
     },
+    heroPhoto:
+      payload.heroPhoto !== undefined
+        ? {
+            ...db.profile.heroPhoto,
+            ...payload.heroPhoto,
+            url: safeHeroPhotoUrl,
+            assetKey: safeHeroPhotoUrl ? undefined : 'heroLandscape',
+          }
+        : db.profile.heroPhoto,
+    areaPhoto:
+      payload.areaPhoto !== undefined
+        ? {
+            ...db.profile.areaPhoto,
+            ...payload.areaPhoto,
+            url: safeAreaPhotoUrl,
+            assetKey: safeAreaPhotoUrl ? undefined : 'agricultureTerraces',
+          }
+        : db.profile.areaPhoto,
   };
   writeLocalDb(db);
   return db.profile;
@@ -755,9 +1030,8 @@ export async function createOfficialServer(
     const supabase = createSupabaseAuthedClient(token);
     if (!supabase) throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
 
-    const { data, error } = await supabase
-      .from('officials')
-      .insert({
+    const { data, error } = await mutateWithOptionalColumnRetry(
+      {
         full_name: body.namePlaceholder.trim(),
         position: body.position.trim(),
         tier: body.tier || 'Pelaksana Teknis',
@@ -769,9 +1043,9 @@ export async function createOfficialServer(
         display_order: body.displayOrder ?? 1,
         status: body.status === 'published' ? 'published' : 'draft',
         is_prototype: body.isPrototype ?? false,
-      })
-      .select('*')
-      .single();
+      },
+      (row) => supabase.from('officials').insert(row).select('*').single()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal menambahkan perangkat.');
     return mapOfficialRow(data as Record<string, unknown>, true);
   }
@@ -831,12 +1105,9 @@ export async function updateOfficialServer(
       updateRow.cloudinary_public_id = body.photo?.cloudinaryPublicId || null;
     }
 
-    const { data, error } = await supabase
-      .from('officials')
-      .update(updateRow)
-      .eq('id', id)
-      .select('*')
-      .maybeSingle();
+    const { data, error } = await mutateWithOptionalColumnRetry(updateRow, (row) =>
+      supabase.from('officials').update(row).eq('id', id).select('*').maybeSingle()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal memperbarui data perangkat.');
     if (!data) throw new Error('NOT_FOUND:Data perangkat tidak ditemukan.');
     return mapOfficialRow(data as Record<string, unknown>, true);
@@ -917,13 +1188,14 @@ export async function saveInfographicsServer(
     if (!supabase) throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
 
     if (body.summaryStats) {
+      const cleanStats = body.summaryStats.filter((s) => !SITE_MEDIA_IDS.has(s.id));
       const { data: existingStats } = await supabase
         .from('infographics_summary')
         .select('id');
-      const incomingIds = new Set(body.summaryStats.map((s) => s.id));
+      const incomingIds = new Set(cleanStats.map((s) => s.id));
       const toDeleteStats = (existingStats || [])
         .map((r) => String(r.id))
-        .filter((id) => !incomingIds.has(id));
+        .filter((id) => !SITE_MEDIA_IDS.has(id) && !incomingIds.has(id));
       if (toDeleteStats.length > 0) {
         const { error: delStatErr } = await supabase
           .from('infographics_summary')
@@ -932,9 +1204,9 @@ export async function saveInfographicsServer(
         if (delStatErr) throw mapSupabaseWriteError(delStatErr, 'Gagal membersihkan statistik lama.');
       }
 
-      if (body.summaryStats.length > 0) {
+      if (cleanStats.length > 0) {
         const { error } = await supabase.from('infographics_summary').upsert(
-          body.summaryStats.map((s, i) => ({
+          cleanStats.map((s, i) => ({
             id: s.id,
             label: s.label,
             value: s.value,
@@ -1130,9 +1402,8 @@ export async function createPotentialServer(
     const supabase = createSupabaseAuthedClient(token);
     if (!supabase) throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
 
-    const { data, error } = await supabase
-      .from('potentials')
-      .insert({
+    const { data, error } = await mutateWithOptionalColumnRetry(
+      {
         slug,
         category: body.category,
         title: body.title.trim(),
@@ -1145,9 +1416,9 @@ export async function createPotentialServer(
         image_alt: body.image?.alt || body.title.trim(),
         status: body.status === 'published' ? 'published' : 'draft',
         is_prototype: body.isPrototype ?? false,
-      })
-      .select('*')
-      .single();
+      },
+      (row) => supabase.from('potentials').insert(row).select('*').single()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal menambahkan data potensi.');
     return mapPotentialRow(data as Record<string, unknown>, true);
   }
@@ -1207,12 +1478,9 @@ export async function updatePotentialServer(
       row.image_alt = body.image.alt || '';
     }
 
-    const { data, error } = await supabase
-      .from('potentials')
-      .update(row)
-      .eq('id', id)
-      .select('*')
-      .maybeSingle();
+    const { data, error } = await mutateWithOptionalColumnRetry(row, (r) =>
+      supabase.from('potentials').update(r).eq('id', id).select('*').maybeSingle()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal memperbarui data potensi.');
     if (!data) throw new Error('NOT_FOUND:Data potensi tidak ditemukan.');
     return mapPotentialRow(data as Record<string, unknown>, true);
@@ -1296,9 +1564,8 @@ export async function createTourismServer(
     const supabase = createSupabaseAuthedClient(token);
     if (!supabase) throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
 
-    const { data, error } = await supabase
-      .from('tourism_spots')
-      .insert({
+    const { data, error } = await mutateWithOptionalColumnRetry(
+      {
         slug,
         category: body.category,
         title: body.title.trim(),
@@ -1313,9 +1580,9 @@ export async function createTourismServer(
         image_alt: body.image?.alt || body.title.trim(),
         status: body.status === 'published' ? 'published' : 'draft',
         is_prototype: body.isPrototype ?? false,
-      })
-      .select('*')
-      .single();
+      },
+      (row) => supabase.from('tourism_spots').insert(row).select('*').single()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal menambahkan destinasi wisata.');
     return mapTourismRow(data as Record<string, unknown>, true);
   }
@@ -1379,12 +1646,9 @@ export async function updateTourismServer(
       row.image_alt = body.image.alt || '';
     }
 
-    const { data, error } = await supabase
-      .from('tourism_spots')
-      .update(row)
-      .eq('id', id)
-      .select('*')
-      .maybeSingle();
+    const { data, error } = await mutateWithOptionalColumnRetry(row, (r) =>
+      supabase.from('tourism_spots').update(r).eq('id', id).select('*').maybeSingle()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal memperbarui wisata.');
     if (!data) throw new Error('NOT_FOUND:Data wisata tidak ditemukan.');
     return mapTourismRow(data as Record<string, unknown>, true);
@@ -1482,9 +1746,8 @@ export async function createNewsServer(
 
     const slug = existingSlug ? `${baseSlug}-${crypto.randomUUID().slice(0, 4)}` : baseSlug;
 
-    const { data, error } = await supabase
-      .from('news_articles')
-      .insert({
+    const { data, error } = await mutateWithOptionalColumnRetry(
+      {
         slug,
         kind: body.kind || 'Berita',
         title: body.title.trim(),
@@ -1502,9 +1765,9 @@ export async function createNewsServer(
         image_alt: body.image?.alt || body.title.trim(),
         image_caption: body.image?.caption || null,
         is_prototype: body.isPrototype ?? false,
-      })
-      .select('*')
-      .single();
+      },
+      (row) => supabase.from('news_articles').insert(row).select('*').single()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal menerbitkan artikel berita.');
     return mapNewsRow(data as Record<string, unknown>, true);
   }
@@ -1560,7 +1823,10 @@ export async function updateNewsServer(
     if (!supabase) throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
 
     const row: Record<string, unknown> = {};
-    if (body.slug !== undefined) row.slug = sanitizeSlug(body.slug);
+    if (body.slug !== undefined) {
+      const cleanSlug = sanitizeSlug(body.slug);
+      if (cleanSlug) row.slug = cleanSlug;
+    }
     if (body.kind !== undefined) row.kind = body.kind;
     if (body.title !== undefined) row.title = body.title;
     if (body.category !== undefined) row.category = body.category;
@@ -1580,12 +1846,9 @@ export async function updateNewsServer(
       row.image_caption = body.image.caption || null;
     }
 
-    const { data, error } = await supabase
-      .from('news_articles')
-      .update(row)
-      .eq('id', id)
-      .select('*')
-      .maybeSingle();
+    const { data, error } = await mutateWithOptionalColumnRetry(row, (r) =>
+      supabase.from('news_articles').update(r).eq('id', id).select('*').maybeSingle()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal memperbarui artikel berita.');
     if (!data) throw new Error('NOT_FOUND:Berita tidak ditemukan.');
     return mapNewsRow(data as Record<string, unknown>, true);
@@ -1675,9 +1938,8 @@ export async function createUmkmServer(
     const supabase = createSupabaseAuthedClient(token);
     if (!supabase) throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
 
-    const { data, error } = await supabase
-      .from('umkm_products')
-      .insert({
+    const { data, error } = await mutateWithOptionalColumnRetry(
+      {
         slug,
         name: body.name.trim(),
         business_name: body.businessNamePlaceholder.trim(),
@@ -1693,9 +1955,9 @@ export async function createUmkmServer(
         image_alt: body.image?.alt || body.name.trim(),
         status: body.status === 'published' ? 'published' : 'draft',
         is_prototype: body.isPrototype ?? false,
-      })
-      .select('*')
-      .single();
+      },
+      (row) => supabase.from('umkm_products').insert(row).select('*').single()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal menambahkan produk UMKM.');
     return mapUmkmRow(data as Record<string, unknown>, true);
   }
@@ -1763,12 +2025,9 @@ export async function updateUmkmServer(
       row.image_alt = body.image.alt || '';
     }
 
-    const { data, error } = await supabase
-      .from('umkm_products')
-      .update(row)
-      .eq('id', id)
-      .select('*')
-      .maybeSingle();
+    const { data, error } = await mutateWithOptionalColumnRetry(row, (r) =>
+      supabase.from('umkm_products').update(r).eq('id', id).select('*').maybeSingle()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal memperbarui produk UMKM.');
     if (!data) throw new Error('NOT_FOUND:Data UMKM tidak ditemukan.');
     return mapUmkmRow(data as Record<string, unknown>, true);
@@ -1853,9 +2112,8 @@ export async function createGalleryServer(
     const supabase = createSupabaseAuthedClient(token);
     if (!supabase) throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
 
-    const { data, error } = await supabase
-      .from('gallery_photos')
-      .insert({
+    const { data, error } = await mutateWithOptionalColumnRetry(
+      {
         slug,
         title: body.title.trim(),
         category: body.category || 'Kegiatan Warga',
@@ -1868,9 +2126,9 @@ export async function createGalleryServer(
         image_alt: body.image?.alt || body.title.trim(),
         status: body.status === 'published' ? 'published' : 'draft',
         is_prototype: body.isPrototype ?? false,
-      })
-      .select('*')
-      .single();
+      },
+      (row) => supabase.from('gallery_photos').insert(row).select('*').single()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal menambahkan foto galeri.');
     return mapGalleryRow(data as Record<string, unknown>, true);
   }
@@ -1924,17 +2182,20 @@ export async function updateGalleryServer(
     if (body.status !== undefined) row.status = body.status;
     if (body.isPrototype !== undefined) row.is_prototype = body.isPrototype;
     if (body.image !== undefined) {
-      if (body.image.url) row.image_url = sanitizeHttpUrl(body.image.url);
+      if (body.image.url?.trim()) {
+        const safeUrl = sanitizeHttpUrl(body.image.url);
+        if (!safeUrl) {
+          throw new Error('Tautan gambar galeri tidak valid. Gunakan URL https:// atau unggah berkas gambar.');
+        }
+        row.image_url = safeUrl;
+      }
       row.cloudinary_public_id = body.image.cloudinaryPublicId || null;
       row.image_alt = body.image.alt || '';
     }
 
-    const { data, error } = await supabase
-      .from('gallery_photos')
-      .update(row)
-      .eq('id', id)
-      .select('*')
-      .maybeSingle();
+    const { data, error } = await mutateWithOptionalColumnRetry(row, (r) =>
+      supabase.from('gallery_photos').update(r).eq('id', id).select('*').maybeSingle()
+    );
     if (error) throw mapSupabaseWriteError(error, 'Gagal memperbarui foto galeri.');
     if (!data) throw new Error('NOT_FOUND:Foto galeri tidak ditemukan.');
     return mapGalleryRow(data as Record<string, unknown>, true);

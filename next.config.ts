@@ -10,6 +10,12 @@ const appUrlHost = (() => {
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  experimental: {
+    staleTimes: {
+      dynamic: 0,
+      static: 0,
+    },
+  },
   allowedDevOrigins: [
     'localhost',
     '127.0.0.1',

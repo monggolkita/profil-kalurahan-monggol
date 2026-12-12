@@ -13,7 +13,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const users = await listAdminUsersServer(auth.mode, auth.token, auth.user);
-    return NextResponse.json(users);
+    return NextResponse.json(users, {
+      headers: {
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      },
+    });
   } catch (err) {
     return handleRouteError(err, 'Gagal memuat daftar akun admin.');
   }

@@ -36,6 +36,10 @@ export const metadata: Metadata = {
   },
   description:
     'Portal resmi Kalurahan Monggol, Kapanewon Saptosari, Kabupaten Gunungkidul, Daerah Istimewa Yogyakarta. Mengenal profil wilayah, pemerintahan, potensi lokal, wisata, dan berita masyarakat.',
+  icons: {
+    icon: '/assets/aistudio/logo_GK_2026_warna_db54f461.png',
+    apple: '/assets/aistudio/logo_GK_2026_warna_db54f461.png',
+  },
   openGraph: {
     title: 'Kalurahan Monggol — Saptosari, Gunungkidul',
     description:

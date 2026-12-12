@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   BarChart3,
   Compass,
   ExternalLink,
@@ -56,6 +57,31 @@ export const AdminPage: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  const navigateModule = useCallback((next: AdminModuleKey) => {
+    setActiveModule(next);
+    if (typeof window === 'undefined') return;
+    const url = next === 'overview' ? '/admin' : `/admin?module=${next}`;
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== url) {
+      window.history.pushState({ module: next }, '', url);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncFromUrl = () => {
+      const mod = new URLSearchParams(window.location.search).get('module');
+      if (mod && SIDEBAR_ITEMS.some((i) => i.key === mod)) {
+        setActiveModule(mod as AdminModuleKey);
+      } else {
+        setActiveModule('overview');
+      }
+    };
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, []);
+
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 4000);
@@ -71,7 +97,7 @@ export const AdminPage: React.FC = () => {
   const renderModule = () => {
     switch (activeModule) {
       case 'overview':
-        return <OverviewModule onNavigateModule={setActiveModule} />;
+        return <OverviewModule onNavigateModule={navigateModule} />;
       case 'news':
         return <NewsModule onToast={setToast} />;
       case 'gallery':
@@ -113,7 +139,7 @@ export const AdminPage: React.FC = () => {
               <button
                 key={item.key}
                 type="button"
-                onClick={() => setActiveModule(item.key)}
+                onClick={() => navigateModule(item.key)}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 min-h-[42px] rounded-lg text-sm font-medium transition-colors text-left ${
                   active
                     ? 'bg-white text-[#234B38] font-semibold'
@@ -176,7 +202,7 @@ export const AdminPage: React.FC = () => {
                     key={item.key}
                     type="button"
                     onClick={() => {
-                      setActiveModule(item.key);
+                      navigateModule(item.key);
                       setMobileMenuOpen(false);
                     }}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-lg text-sm font-medium text-left ${
@@ -217,6 +243,17 @@ export const AdminPage: React.FC = () => {
             >
               <Menu className="w-5 h-5" />
             </button>
+            {activeModule !== 'overview' && (
+              <button
+                type="button"
+                onClick={() => navigateModule('overview')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#234B38] hover:bg-[#F7F6F0] transition-colors shrink-0"
+                title="Kembali ke Ringkasan"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Ringkasan</span>
+              </button>
+            )}
             <div className="text-sm font-medium text-[#777D78] truncate">
               Dashboard Admin <span className="mx-1">/</span>{' '}
               <span className="font-semibold text-[#234B38]">{activeItem.label}</span>

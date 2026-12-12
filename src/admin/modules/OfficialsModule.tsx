@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { MediaImage } from '../../components/MediaImage';
 import { useVillageData } from '../../context/VillageDataContext';
-import type { Official, OfficialTier } from '../../types/village';
+import { isSafeHttpUrl } from '../../lib/mediaUtils';
+import type { Official, OfficialTier, VillageImageRef } from '../../types/village';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ImageUploader } from '../components/ImageUploader';
 import { PublishFormControls, StatusPillAction } from '../components/PublishBadgeControl';
@@ -41,7 +42,10 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState<Omit<Official, 'id'>>(createEmptyOfficial());
+  const formRef = useRef<Omit<Official, 'id'>>(form);
+  formRef.current = form;
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Official | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -108,24 +112,55 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
     }
   };
 
+  const handlePhotoCommitted = async (nextPhoto: VillageImageRef) => {
+    if (!editingId) return;
+    try {
+      await updateOfficial(editingId, {
+        photo: nextPhoto.url?.trim()
+          ? nextPhoto
+          : {
+              url: '',
+              artworkTheme: 'official',
+              alt: formRef.current.position.trim() || 'Foto perangkat kalurahan',
+            },
+      });
+      onToast({
+        type: 'success',
+        text: nextPhoto.url?.trim()
+          ? 'Foto perangkat berhasil diperbarui.'
+          : 'Foto perangkat berhasil dihapus.',
+      });
+    } catch (err) {
+      onToast({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan foto perangkat.',
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.namePlaceholder.trim() || !form.position.trim()) {
+    const current = formRef.current;
+    if (!current.namePlaceholder.trim() || !current.position.trim()) {
       onToast({ type: 'error', text: 'Nama perangkat dan jabatan wajib diisi.' });
+      return;
+    }
+    if (current.photo?.url?.trim() && !isSafeHttpUrl(current.photo.url)) {
+      onToast({ type: 'error', text: 'Tautan foto harus diawali https://, http://, atau /uploads/.' });
       return;
     }
 
     setSaving(true);
     try {
       const payload: Omit<Official, 'id'> = {
-        ...form,
-        initials: (form.initials.trim() || form.position.trim().slice(0, 2)).toUpperCase(),
-        photo: form.photo?.url
-          ? form.photo
+        ...current,
+        initials: (current.initials.trim() || current.position.trim().slice(0, 2)).toUpperCase(),
+        photo: current.photo?.url?.trim()
+          ? current.photo
           : {
               url: '',
               artworkTheme: 'official',
-              alt: form.position.trim() || 'Foto perangkat kalurahan',
+              alt: current.position.trim() || 'Foto perangkat kalurahan',
             },
       };
       if (editingId) {
@@ -184,6 +219,7 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
 
       {isFormOpen && (
         <form
+          noValidate
           onSubmit={handleSubmit}
           className="bg-white border border-[#252B28]/15 rounded-xl p-6 space-y-5"
         >
@@ -207,9 +243,10 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
               </label>
               <input
                 type="text"
-                required
                 value={form.namePlaceholder}
-                onChange={(e) => setForm({ ...form, namePlaceholder: e.target.value })}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, namePlaceholder: e.target.value }))
+                }
                 placeholder="Nama lengkap perangkat..."
                 className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               />
@@ -221,9 +258,8 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
               </label>
               <input
                 type="text"
-                required
                 value={form.position}
-                onChange={(e) => setForm({ ...form, position: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, position: e.target.value }))}
                 placeholder="Contoh: Kepala Seksi Jagabaya"
                 className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               />
@@ -235,7 +271,9 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
               </label>
               <select
                 value={form.tier}
-                onChange={(e) => setForm({ ...form, tier: e.target.value as OfficialTier })}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, tier: e.target.value as OfficialTier }))
+                }
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               >
                 {TIERS.map((t) => (
@@ -253,7 +291,7 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
               <input
                 type="text"
                 value={form.unit}
-                onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, unit: e.target.value }))}
                 placeholder="Contoh: Sekretariat Kalurahan"
                 className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               />
@@ -267,7 +305,7 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
             <textarea
               rows={3}
               value={form.dutiesSummary}
-              onChange={(e) => setForm({ ...form, dutiesSummary: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, dutiesSummary: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
           </div>
@@ -275,14 +313,16 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
           <ImageUploader
             label="Foto Perangkat (Opsional)"
             value={form.photo || { artworkTheme: 'official', alt: form.position }}
-            onChange={(nextPhoto) => setForm({ ...form, photo: nextPhoto })}
+            onChange={(nextPhoto) => setForm((prev) => ({ ...prev, photo: nextPhoto }))}
+            onMediaCommitted={editingId ? (nextPhoto) => void handlePhotoCommitted(nextPhoto) : undefined}
+            onUploadingChange={setUploadingImage}
           />
 
           <PublishFormControls
             status={form.status || 'draft'}
             isPrototype={form.isPrototype}
-            onStatusChange={(next) => setForm({ ...form, status: next })}
-            onPrototypeChange={(next) => setForm({ ...form, isPrototype: next })}
+            onStatusChange={(next) => setForm((prev) => ({ ...prev, status: next }))}
+            onPrototypeChange={(next) => setForm((prev) => ({ ...prev, isPrototype: next }))}
           />
 
           <div className="flex justify-end gap-2.5 pt-4 border-t border-[#252B28]/10">
@@ -295,7 +335,7 @@ export const OfficialsModule: React.FC<OfficialsModuleProps> = ({ onToast }) => 
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="px-5 py-2 min-h-[40px] rounded-lg bg-[#234B38] hover:bg-[#376B4D] text-white text-sm font-semibold disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Perangkat'}

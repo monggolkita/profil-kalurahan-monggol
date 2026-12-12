@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { MediaImage } from '../../components/MediaImage';
 import { useVillageData } from '../../context/VillageDataContext';
-import { slugifyText } from '../../lib/mediaUtils';
-import type { UmkmProduct } from '../../types/village';
+import { isSafeHttpUrl, slugifyText } from '../../lib/mediaUtils';
+import type { UmkmProduct, VillageImageRef } from '../../types/village';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ImageUploader } from '../components/ImageUploader';
 import { PublishFormControls, StatusPillAction } from '../components/PublishBadgeControl';
@@ -49,7 +49,10 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState<Omit<UmkmProduct, 'id'>>(createEmptyUmkm());
+  const formRef = useRef(form);
+  formRef.current = form;
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UmkmProduct | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -113,19 +116,40 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
     }
   };
 
+  const handleImageCommitted = async (nextImg: VillageImageRef) => {
+    if (!editingId) return;
+    try {
+      await updateUmkm(editingId, { image: nextImg });
+      onToast({
+        type: 'success',
+        text: 'Foto produk UMKM langsung tersimpan dan diterapkan.',
+      });
+    } catch (err) {
+      onToast({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan foto produk UMKM.',
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.businessNamePlaceholder.trim()) {
+    const current = formRef.current;
+    if (!current.name.trim() || !current.businessNamePlaceholder.trim()) {
       onToast({ type: 'error', text: 'Nama produk dan nama usaha wajib diisi.' });
+      return;
+    }
+    if (current.image?.url?.trim() && !isSafeHttpUrl(current.image.url)) {
+      onToast({ type: 'error', text: 'Tautan gambar harus diawali https://, http://, atau /.' });
       return;
     }
 
     setSaving(true);
     try {
       const payload: Omit<UmkmProduct, 'id'> = {
-        ...form,
-        slug: form.slug?.trim() || slugifyText(form.name),
-        padukuhanId: form.padukuhanId || undefined,
+        ...current,
+        slug: current.slug?.trim() || slugifyText(current.name),
+        padukuhanId: current.padukuhanId || undefined,
       };
       if (editingId) {
         await updateUmkm(editingId, payload);
@@ -184,6 +208,7 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
       {isFormOpen && (
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="bg-white border border-[#252B28]/15 rounded-xl p-6 space-y-4"
         >
           <div className="flex items-center justify-between pb-3 border-b border-[#252B28]/10">
@@ -204,9 +229,8 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
               <label className="block text-sm font-semibold text-[#234B38] mb-1">Nama Produk</label>
               <input
                 type="text"
-                required
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                 className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
               />
             </div>
@@ -217,9 +241,10 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
               </label>
               <input
                 type="text"
-                required
                 value={form.businessNamePlaceholder}
-                onChange={(e) => setForm({ ...form, businessNamePlaceholder: e.target.value })}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, businessNamePlaceholder: e.target.value }))
+                }
                 className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
               />
             </div>
@@ -229,7 +254,10 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
               <select
                 value={form.category}
                 onChange={(e) =>
-                  setForm({ ...form, category: e.target.value as UmkmProduct['category'] })
+                  setForm((prev) => ({
+                    ...prev,
+                    category: e.target.value as UmkmProduct['category'],
+                  }))
                 }
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm"
               >
@@ -248,7 +276,7 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
               <input
                 type="text"
                 value={form.contactInfo || ''}
-                onChange={(e) => setForm({ ...form, contactInfo: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, contactInfo: e.target.value }))}
                 placeholder="Contoh: 0812-xxxx-xxxx"
                 className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
               />
@@ -261,7 +289,7 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
               <input
                 type="text"
                 value={form.locationAddress || ''}
-                onChange={(e) => setForm({ ...form, locationAddress: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, locationAddress: e.target.value }))}
                 className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
               />
             </div>
@@ -272,7 +300,7 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
               </label>
               <select
                 value={form.padukuhanId || ''}
-                onChange={(e) => setForm({ ...form, padukuhanId: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, padukuhanId: e.target.value }))}
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm"
               >
                 <option value="">-- Tidak dipilih --</option>
@@ -290,7 +318,7 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
             <textarea
               rows={2}
               value={form.shortDescription}
-              onChange={(e) => setForm({ ...form, shortDescription: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, shortDescription: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
             />
           </div>
@@ -302,7 +330,7 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
             <textarea
               rows={3}
               value={form.story}
-              onChange={(e) => setForm({ ...form, story: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, story: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
             />
           </div>
@@ -310,14 +338,16 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
           <ImageUploader
             label="Foto Produk UMKM"
             value={form.image}
-            onChange={(nextImg) => setForm({ ...form, image: nextImg })}
+            onChange={(nextImg) => setForm((prev) => ({ ...prev, image: nextImg }))}
+            onMediaCommitted={editingId ? (nextImg) => void handleImageCommitted(nextImg) : undefined}
+            onUploadingChange={setUploadingImage}
           />
 
           <PublishFormControls
             status={form.status || 'draft'}
             isPrototype={form.isPrototype}
-            onStatusChange={(next) => setForm({ ...form, status: next })}
-            onPrototypeChange={(next) => setForm({ ...form, isPrototype: next })}
+            onStatusChange={(next) => setForm((prev) => ({ ...prev, status: next }))}
+            onPrototypeChange={(next) => setForm((prev) => ({ ...prev, isPrototype: next }))}
           />
 
           <div className="flex justify-end gap-2.5 pt-4 border-t border-[#252B28]/10">
@@ -330,7 +360,7 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="px-5 py-2 min-h-[40px] rounded-lg bg-[#234B38] hover:bg-[#376B4D] text-white text-sm font-semibold disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : 'Simpan Produk'}

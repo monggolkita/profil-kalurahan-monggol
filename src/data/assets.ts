@@ -50,8 +50,12 @@ export const VILLAGE_ASSETS: Record<
 };
 
 export function resolveAssetUrl(assetKey?: AssetKey, fallbackUrl?: string): string | undefined {
+  const customUrl = fallbackUrl?.trim();
+  if (customUrl) {
+    return customUrl;
+  }
   if (assetKey && VILLAGE_ASSETS[assetKey]) {
     return VILLAGE_ASSETS[assetKey].url;
   }
-  return fallbackUrl;
+  return undefined;
 }

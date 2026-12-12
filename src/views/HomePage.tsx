@@ -15,19 +15,19 @@ import Link from 'next/link';
 import { LightboxModal } from '../components/LightboxModal';
 import { MediaImage } from '../components/MediaImage';
 import { MonggolMapGraphic } from '../components/MonggolMapGraphic';
-import { useVillageData } from '../context/VillageDataContext';
+import { EMPTY_VILLAGE_DB, useVillageData } from '../context/VillageDataContext';
 import { formatPublishedDate } from '../lib/mediaUtils';
 
 export const HomePage: React.FC = () => {
   const { publicData } = useVillageData();
-  const profile = publicData.profile;
-  const officials = publicData.officials;
-  const infographics = publicData.infographics;
-  const potentials = publicData.potentials;
-  const tourismSpots = publicData.tourismSpots;
-  const news = publicData.news;
-  const umkmProducts = publicData.umkmProducts;
-  const gallery = publicData.galleryPhotos;
+  const profile = publicData?.profile || EMPTY_VILLAGE_DB.profile;
+  const officials = Array.isArray(publicData?.officials) ? publicData.officials : [];
+  const infographics = publicData?.infographics || EMPTY_VILLAGE_DB.infographics;
+  const potentials = Array.isArray(publicData?.potentials) ? publicData.potentials : [];
+  const tourismSpots = Array.isArray(publicData?.tourismSpots) ? publicData.tourismSpots : [];
+  const news = Array.isArray(publicData?.news) ? publicData.news : [];
+  const umkmProducts = Array.isArray(publicData?.umkmProducts) ? publicData.umkmProducts : [];
+  const gallery = Array.isArray(publicData?.galleryPhotos) ? publicData.galleryPhotos : [];
 
   const [expandedSambutan, setExpandedSambutan] = useState(false);
   const [activePotentialIdx, setActivePotentialIdx] = useState(0);
@@ -72,10 +72,14 @@ export const HomePage: React.FC = () => {
       <section className="relative min-h-[78vh] lg:min-h-[84vh] flex items-end bg-[#1B3829] overflow-hidden">
         <div className="absolute inset-0">
           <MediaImage
-            image={{
-              assetKey: 'heroLandscape',
-              alt: 'Pemandangan lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul pada pagi hari',
-            }}
+            image={
+              profile.heroPhoto?.url || profile.heroPhoto?.assetKey
+                ? profile.heroPhoto
+                : {
+                    assetKey: 'heroLandscape',
+                    alt: 'Pemandangan lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul pada pagi hari',
+                  }
+            }
             className="w-full h-full"
             priority
           />
@@ -344,15 +348,20 @@ export const HomePage: React.FC = () => {
             <div className="lg:col-span-6 lg:sticky lg:top-24">
               <div className="aspect-[4/3] rounded-xl overflow-hidden border border-[#252B28]/10">
                 <MediaImage
-                  image={{
-                    assetKey: 'agricultureTerraces',
-                    alt: 'Bentang alam lahan pertanian terasering batu kapur di wilayah perbukitan Gunungkidul',
-                  }}
+                  image={
+                    profile.areaPhoto?.url || profile.areaPhoto?.assetKey
+                      ? profile.areaPhoto
+                      : {
+                          assetKey: 'agricultureTerraces',
+                          alt: 'Bentang alam lahan pertanian terasering batu kapur di wilayah perbukitan Gunungkidul',
+                        }
+                  }
                   className="w-full h-full"
                 />
               </div>
               <p className="text-xs font-serif italic text-[#777D78] mt-3">
-                Fig. 1 — Karakteristik lahan tegalan berteras di kawasan perbukitan kapur selatan Gunungkidul.
+                {profile.areaPhoto?.caption?.trim() ||
+                  'Fig. 1 — Karakteristik lahan tegalan berteras di kawasan perbukitan kapur selatan Gunungkidul.'}
               </p>
 
               <div className="mt-6 grid grid-cols-2 gap-4 pt-6 border-t border-[#252B28]/10">

@@ -64,10 +64,14 @@ export const ProfilPage: React.FC = () => {
             <section id="gambaran" className="scroll-mt-24">
               <div className="aspect-[16/9] rounded-xl overflow-hidden border border-[#252B28]/10 mb-6">
                 <MediaImage
-                  image={{
-                    assetKey: 'heroLandscape',
-                    alt: 'Lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul',
-                  }}
+                  image={
+                    profile.heroPhoto?.url || profile.heroPhoto?.assetKey
+                      ? profile.heroPhoto
+                      : {
+                          assetKey: 'heroLandscape',
+                          alt: 'Lanskap perbukitan kapur dan permukiman pedesaan Gunungkidul',
+                        }
+                  }
                   className="w-full h-full"
                 />
               </div>

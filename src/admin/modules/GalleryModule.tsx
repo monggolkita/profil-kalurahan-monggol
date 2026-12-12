@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { MediaImage } from '../../components/MediaImage';
 import { useVillageData } from '../../context/VillageDataContext';
-import { slugifyText } from '../../lib/mediaUtils';
-import type { GalleryPhoto } from '../../types/village';
+import { isSafeHttpUrl, slugifyText } from '../../lib/mediaUtils';
+import type { GalleryPhoto, VillageImageRef } from '../../types/village';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ImageUploader } from '../components/ImageUploader';
 import { PublishFormControls, StatusPillAction } from '../components/PublishBadgeControl';
@@ -49,7 +49,10 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState<Omit<GalleryPhoto, 'id'>>(createEmptyPhoto());
+  const formRef = useRef(form);
+  formRef.current = form;
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<GalleryPhoto | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -110,25 +113,58 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
     }
   };
 
+  const handleImageCommitted = async (nextImg: VillageImageRef) => {
+    if (!editingId) return;
+    if (!nextImg.url?.trim() && !nextImg.assetKey) {
+      onToast({
+        type: 'error',
+        text: 'Foto lama dilepas dari pratinjau. Unggah atau tempel tautan foto pengganti lalu klik Perbarui Foto.',
+      });
+      return;
+    }
+    try {
+      await updateGallery(editingId, {
+        image: {
+          ...nextImg,
+          alt: nextImg.alt.trim() || formRef.current.title.trim(),
+        },
+      });
+      onToast({
+        type: 'success',
+        text: 'Foto galeri langsung tersimpan dan diterapkan.',
+      });
+    } catch (err) {
+      onToast({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan foto galeri.',
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) {
+    const current = formRef.current;
+    if (!current.title.trim()) {
       onToast({ type: 'error', text: 'Judul foto wajib diisi.' });
       return;
     }
-    if (!form.image.url && !form.image.assetKey) {
+    if (!current.image.url && !current.image.assetKey) {
       onToast({ type: 'error', text: 'Silakan unggah foto atau masukkan tautan gambar terlebih dahulu.' });
+      return;
+    }
+    if (current.image.url?.trim() && !isSafeHttpUrl(current.image.url)) {
+      onToast({ type: 'error', text: 'Tautan gambar harus diawali https://, http://, atau /uploads/.' });
       return;
     }
 
     setSaving(true);
     try {
       const payload: Omit<GalleryPhoto, 'id'> = {
-        ...form,
-        slug: form.slug?.trim() || slugifyText(form.title),
+        ...current,
+        slug: current.slug?.trim() || slugifyText(current.title),
         image: {
-          ...form.image,
-          alt: form.image.alt.trim() || form.title.trim(),
+          ...current.image,
+          alt: current.image.alt.trim() || current.title.trim(),
         },
       };
       if (editingId) {
@@ -188,6 +224,7 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
       {isFormOpen && (
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="bg-white border border-[#252B28]/15 rounded-xl p-6 space-y-5"
         >
           <div className="flex items-center justify-between pb-4 border-b border-[#252B28]/10">
@@ -206,7 +243,9 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
           <ImageUploader
             label="Berkas Foto Dokumentasi"
             value={form.image}
-            onChange={(nextImg) => setForm({ ...form, image: nextImg })}
+            onChange={(nextImg) => setForm((prev) => ({ ...prev, image: nextImg }))}
+            onMediaCommitted={editingId ? (nextImg) => void handleImageCommitted(nextImg) : undefined}
+            onUploadingChange={setUploadingImage}
           />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -216,9 +255,8 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
               </label>
               <input
                 type="text"
-                required
                 value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
                 placeholder="Contoh: Kegiatan Bersih Desa Padukuhan"
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               />
@@ -231,7 +269,10 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
               <select
                 value={form.category}
                 onChange={(e) =>
-                  setForm({ ...form, category: e.target.value as GalleryPhoto['category'] })
+                  setForm((prev) => ({
+                    ...prev,
+                    category: e.target.value as GalleryPhoto['category'],
+                  }))
                 }
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               >
@@ -250,7 +291,7 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
               <input
                 type="text"
                 value={form.dateLabel}
-                onChange={(e) => setForm({ ...form, dateLabel: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, dateLabel: e.target.value }))}
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               />
             </div>
@@ -262,7 +303,9 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
               <input
                 type="text"
                 value={form.photographerPlaceholder}
-                onChange={(e) => setForm({ ...form, photographerPlaceholder: e.target.value })}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, photographerPlaceholder: e.target.value }))
+                }
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
               />
             </div>
@@ -275,7 +318,7 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
             <textarea
               rows={2}
               value={form.caption}
-              onChange={(e) => setForm({ ...form, caption: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, caption: e.target.value }))}
               placeholder="Penjelasan singkat momen atau lokasi foto..."
               className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm focus:border-[#376B4D] focus:outline-none"
             />
@@ -284,8 +327,8 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
           <PublishFormControls
             status={form.status || 'draft'}
             isPrototype={form.isPrototype}
-            onStatusChange={(next) => setForm({ ...form, status: next })}
-            onPrototypeChange={(next) => setForm({ ...form, isPrototype: next })}
+            onStatusChange={(next) => setForm((prev) => ({ ...prev, status: next }))}
+            onPrototypeChange={(next) => setForm((prev) => ({ ...prev, isPrototype: next }))}
           />
 
           <div className="flex justify-end gap-2.5 pt-4 border-t border-[#252B28]/10">
@@ -298,7 +341,7 @@ export const GalleryModule: React.FC<GalleryModuleProps> = ({ onToast }) => {
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="px-5 py-2 min-h-[40px] rounded-lg bg-[#234B38] hover:bg-[#376B4D] text-white text-sm font-semibold disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : editingId ? 'Perbarui Foto' : 'Simpan ke Galeri'}

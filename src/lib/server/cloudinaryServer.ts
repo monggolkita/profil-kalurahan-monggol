@@ -71,10 +71,17 @@ export async function uploadToCloudinaryServer(
   const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
     method: 'POST',
     body: form,
+    signal: AbortSignal.timeout(30_000),
   });
 
   if (!response.ok) {
-    throw new Error('Gagal mengunggah gambar ke Cloudinary.');
+    const errJson = (await response.json().catch(() => ({}))) as {
+      error?: { message?: string };
+    };
+    const detail = errJson.error?.message?.trim();
+    throw new Error(
+      detail ? `Gagal mengunggah gambar ke Cloudinary: ${detail}` : 'Gagal mengunggah gambar ke Cloudinary.'
+    );
   }
   const result = (await response.json()) as { secure_url?: string; public_id?: string };
   if (!result.secure_url || !result.public_id) {

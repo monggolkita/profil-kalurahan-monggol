@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { MediaImage } from '../../components/MediaImage';
 import { useVillageData } from '../../context/VillageDataContext';
-import { slugifyText } from '../../lib/mediaUtils';
-import type { PotentialCategory, VillagePotential } from '../../types/village';
+import { isSafeHttpUrl, slugifyText } from '../../lib/mediaUtils';
+import type { PotentialCategory, VillageImageRef, VillagePotential } from '../../types/village';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ImageUploader } from '../components/ImageUploader';
 import { PublishFormControls, StatusPillAction } from '../components/PublishBadgeControl';
@@ -49,8 +49,11 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [form, setForm] = useState<Omit<VillagePotential, 'id'>>(createEmptyPotential());
+  const formRef = useRef(form);
+  formRef.current = form;
   const [highlightsText, setHighlightsText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<VillagePotential | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -112,18 +115,39 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
     }
   };
 
+  const handleImageCommitted = async (nextImg: VillageImageRef) => {
+    if (!editingId) return;
+    try {
+      await updatePotential(editingId, { image: nextImg });
+      onToast({
+        type: 'success',
+        text: 'Foto potensi langsung tersimpan dan diterapkan.',
+      });
+    } catch (err) {
+      onToast({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal menyimpan foto potensi.',
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title.trim()) {
+    const current = formRef.current;
+    if (!current.title.trim()) {
       onToast({ type: 'error', text: 'Judul potensi wajib diisi.' });
+      return;
+    }
+    if (current.image?.url?.trim() && !isSafeHttpUrl(current.image.url)) {
+      onToast({ type: 'error', text: 'Tautan gambar harus diawali https://, http://, atau /.' });
       return;
     }
 
     setSaving(true);
     try {
       const payload: Omit<VillagePotential, 'id'> = {
-        ...form,
-        slug: form.slug || slugifyText(form.title),
+        ...current,
+        slug: current.slug || slugifyText(current.title),
         highlights: highlightsText
           .split('\n')
           .map((s) => s.trim())
@@ -186,6 +210,7 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
       {isFormOpen && (
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="bg-white border border-[#252B28]/15 rounded-xl p-6 space-y-4"
         >
           <div className="flex items-center justify-between pb-3 border-b border-[#252B28]/10">
@@ -206,9 +231,8 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
               <label className="block text-sm font-semibold text-[#234B38] mb-1">Judul Potensi</label>
               <input
                 type="text"
-                required
                 value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
                 className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
               />
             </div>
@@ -218,7 +242,10 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
               <select
                 value={form.category}
                 onChange={(e) =>
-                  setForm({ ...form, category: e.target.value as PotentialCategory })
+                  setForm((prev) => ({
+                    ...prev,
+                    category: e.target.value as PotentialCategory,
+                  }))
                 }
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm"
               >
@@ -236,7 +263,7 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
             <input
               type="text"
               value={form.locationNote}
-              onChange={(e) => setForm({ ...form, locationNote: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, locationNote: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
             />
           </div>
@@ -246,7 +273,7 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
             <textarea
               rows={2}
               value={form.shortDescription}
-              onChange={(e) => setForm({ ...form, shortDescription: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, shortDescription: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
             />
           </div>
@@ -256,7 +283,7 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
             <textarea
               rows={4}
               value={form.fullDescription}
-              onChange={(e) => setForm({ ...form, fullDescription: e.target.value })}
+              onChange={(e) => setForm((prev) => ({ ...prev, fullDescription: e.target.value }))}
               className="w-full px-3.5 py-2.5 border border-[#252B28]/15 rounded-lg text-sm"
             />
           </div>
@@ -276,14 +303,16 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
           <ImageUploader
             label="Foto Potensi"
             value={form.image}
-            onChange={(nextImg) => setForm({ ...form, image: nextImg })}
+            onChange={(nextImg) => setForm((prev) => ({ ...prev, image: nextImg }))}
+            onMediaCommitted={editingId ? (nextImg) => void handleImageCommitted(nextImg) : undefined}
+            onUploadingChange={setUploadingImage}
           />
 
           <PublishFormControls
             status={form.status || 'draft'}
             isPrototype={form.isPrototype}
-            onStatusChange={(next) => setForm({ ...form, status: next })}
-            onPrototypeChange={(next) => setForm({ ...form, isPrototype: next })}
+            onStatusChange={(next) => setForm((prev) => ({ ...prev, status: next }))}
+            onPrototypeChange={(next) => setForm((prev) => ({ ...prev, isPrototype: next }))}
           />
 
           <div className="flex justify-end gap-2.5 pt-4 border-t border-[#252B28]/10">
@@ -296,7 +325,7 @@ export const PotentialsModule: React.FC<PotentialsModuleProps> = ({ onToast }) =
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="px-5 py-2 min-h-[40px] rounded-lg bg-[#234B38] hover:bg-[#376B4D] text-white text-sm font-semibold disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : 'Simpan Potensi'}

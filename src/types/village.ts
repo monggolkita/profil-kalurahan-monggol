@@ -68,6 +68,8 @@ export interface VillageProfile {
     extendedMessage: string[];
     photo: VillageImageRef;
   };
+  heroPhoto?: VillageImageRef;
+  areaPhoto?: VillageImageRef;
   isPublished?: boolean;
   internalNotes?: string;
 }

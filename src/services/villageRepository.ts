@@ -22,6 +22,15 @@ export type PublishableTable =
   | 'umkm_products'
   | 'gallery_photos';
 
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 async function apiRequest<T>(
   url: string,
   options: RequestInit = {},
@@ -36,23 +45,49 @@ async function apiRequest<T>(
       ...(options.headers || {}),
     },
   });
-  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+
   if (!res.ok) {
-    throw new Error(data.error || 'Terjadi kesalahan pada server.');
+    const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new ApiError(errBody.error || 'Terjadi kesalahan pada server.', res.status);
   }
+
+  let data: T;
+  try {
+    data = (await res.json()) as T;
+  } catch {
+    throw new Error('Respons data dari server tidak valid.');
+  }
+
+  if (!data || typeof data !== 'object') {
+    throw new Error('Respons data dari server kosong.');
+  }
+
   return data;
+}
+
+function assertValidDatabasePayload(db: VillageDatabase): VillageDatabase {
+  if (!db || typeof db !== 'object' || !db.profile || !Array.isArray(db.news)) {
+    throw new Error('Struktur data portal dari server tidak lengkap.');
+  }
+  return db;
 }
 
 export const villageRepository = {
   async fetchPublicDatabase(): Promise<VillageDatabase> {
-    return apiRequest<VillageDatabase>(`/api/village/public?ts=${Date.now()}`, {
+    const db = await apiRequest<VillageDatabase>(`/api/village/public?ts=${Date.now()}`, {
       method: 'GET',
       cache: 'no-store',
     });
+    return assertValidDatabasePayload(db);
   },
 
   async fetchAdminDatabase(token: string): Promise<VillageDatabase> {
-    return apiRequest<VillageDatabase>('/api/admin/data', { method: 'GET' }, token);
+    const db = await apiRequest<VillageDatabase>(
+      `/api/admin/data?ts=${Date.now()}`,
+      { method: 'GET', cache: 'no-store' },
+      token
+    );
+    return assertValidDatabasePayload(db);
   },
 
   async saveProfile(profile: VillageProfile, token: string): Promise<VillageProfile> {
@@ -213,7 +248,11 @@ export const villageRepository = {
   },
 
   async fetchAdminUsers(token: string): Promise<AdminUser[]> {
-    return apiRequest<AdminUser[]>('/api/admin/users', { method: 'GET' }, token);
+    return apiRequest<AdminUser[]>(
+      `/api/admin/users?ts=${Date.now()}`,
+      { method: 'GET', cache: 'no-store' },
+      token
+    );
   },
 
   async createAdminUser(

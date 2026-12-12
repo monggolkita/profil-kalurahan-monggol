@@ -5,9 +5,7 @@ import { Image as ImageIcon, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { MediaImage } from '../../components/MediaImage';
 import { useVillageData } from '../../context/VillageDataContext';
 import {
-  deleteImageAsset,
   isSafeHttpUrl,
-  uploadImageAsset,
   validateImageFile,
 } from '../../lib/mediaUtils';
 import type { VillageImageRef } from '../../types/village';
@@ -17,6 +15,7 @@ interface ImageUploaderProps {
   value: VillageImageRef;
   onChange: (next: VillageImageRef) => void;
   onMediaCommitted?: (next: VillageImageRef) => void;
+  onUploadingChange?: (busy: boolean) => void;
   helperText?: string;
 }
 
@@ -25,19 +24,31 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   value,
   onChange,
   onMediaCommitted,
-  helperText = 'Format JPG, PNG, atau WebP. Maksimal 2 MB.',
+  onUploadingChange,
+  helperText = 'Format JPG, PNG, atau WebP. Maksimal 2 MB (otomatis disesuaikan).',
 }) => {
-  const { authToken } = useVillageData();
+  const { authToken, uploadMedia, deleteMedia } = useVillageData();
   const inputRef = useRef<HTMLInputElement>(null);
+  const valueRef = useRef<VillageImageRef>(value);
+  valueRef.current = value;
+
   const [uploading, setUploading] = useState(false);
   const [deletingMedia, setDeletingMedia] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [manualUrl, setManualUrl] = useState(value.url || '');
+  const committedUrlRef = useRef<string>(value.url || '');
 
   useEffect(() => {
-    setManualUrl(value.url || '');
-  }, [value.url]);
+    const incomingUrl = value.url || '';
+    setManualUrl(incomingUrl);
+    if (incomingUrl) {
+      committedUrlRef.current = incomingUrl;
+    } else if (!value.assetKey) {
+      committedUrlRef.current = '';
+    }
+    setError(null);
+  }, [value.url, value.assetKey]);
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -46,6 +57,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     const validationError = validateImageFile(file);
     if (validationError) {
       setError(validationError);
+      if (inputRef.current) inputRef.current.value = '';
       return;
     }
 
@@ -53,12 +65,15 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     const previewUrl = URL.createObjectURL(file);
     setLocalPreview(previewUrl);
     setUploading(true);
+    onUploadingChange?.(true);
 
     try {
-      const uploaded = await uploadImageAsset(file, authToken);
+      const uploaded = await uploadMedia(file);
       setManualUrl(uploaded.url);
+      committedUrlRef.current = uploaded.url;
+      const latest = valueRef.current;
       const nextImage: VillageImageRef = {
-        ...value,
+        ...latest,
         assetKey: undefined,
         url: uploaded.url,
         cloudinaryPublicId: uploaded.publicId,
@@ -69,6 +84,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       setError(err instanceof Error ? err.message : 'Gagal mengunggah gambar.');
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
       URL.revokeObjectURL(previewUrl);
       setLocalPreview(null);
       if (inputRef.current) inputRef.current.value = '';
@@ -78,37 +94,44 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const handleManualUrlChange = (raw: string) => {
     setManualUrl(raw);
     const trimmed = raw.trim();
+    const latest = valueRef.current;
     if (!trimmed) {
       setError(null);
       onChange({
-        ...value,
+        ...latest,
         url: undefined,
         cloudinaryPublicId: undefined,
-        assetKey: value.assetKey,
+        assetKey: undefined,
       });
       return;
     }
     if (isSafeHttpUrl(trimmed)) {
       setError(null);
       onChange({
-        ...value,
+        ...latest,
         assetKey: undefined,
         url: trimmed,
-        cloudinaryPublicId: trimmed === value.url ? value.cloudinaryPublicId : undefined,
+        cloudinaryPublicId: trimmed === latest.url ? latest.cloudinaryPublicId : undefined,
       });
     }
   };
 
   const handleManualUrlBlur = () => {
     const trimmed = manualUrl.trim();
+    const latest = valueRef.current;
     if (!trimmed) {
-      onChange({
-        ...value,
+      const cleared: VillageImageRef = {
+        ...latest,
         url: undefined,
         cloudinaryPublicId: undefined,
-        assetKey: value.assetKey,
-      });
+        assetKey: undefined,
+      };
+      onChange(cleared);
       setError(null);
+      if (committedUrlRef.current && onMediaCommitted) {
+        committedUrlRef.current = '';
+        onMediaCommitted(cleared);
+      }
       return;
     }
     if (!isSafeHttpUrl(trimmed)) {
@@ -116,20 +139,28 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       return;
     }
     setError(null);
-    onChange({
-      ...value,
+    setManualUrl(trimmed);
+    const nextImage: VillageImageRef = {
+      ...latest,
       assetKey: undefined,
       url: trimmed,
-      cloudinaryPublicId: trimmed === value.url ? value.cloudinaryPublicId : undefined,
-    });
+      cloudinaryPublicId: trimmed === latest.url ? latest.cloudinaryPublicId : undefined,
+    };
+    onChange(nextImage);
+    if (trimmed !== committedUrlRef.current && onMediaCommitted) {
+      committedUrlRef.current = trimmed;
+      onMediaCommitted(nextImage);
+    }
   };
 
   const handleClearImage = async () => {
     setError(null);
-    if (authToken && value.cloudinaryPublicId) {
+    const latest = valueRef.current;
+    if (authToken && latest.cloudinaryPublicId?.startsWith('kalurahan-monggol/')) {
       setDeletingMedia(true);
+      onUploadingChange?.(true);
       try {
-        await deleteImageAsset(value.cloudinaryPublicId, authToken);
+        await deleteMedia(latest.cloudinaryPublicId);
       } catch (err) {
         setError(
           err instanceof Error
@@ -138,13 +169,17 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         );
       } finally {
         setDeletingMedia(false);
+        onUploadingChange?.(false);
       }
     }
     setManualUrl('');
+    committedUrlRef.current = '';
     const clearedImage: VillageImageRef = {
-      alt: value.alt,
-      artworkTheme: value.artworkTheme || 'community',
-      caption: value.caption,
+      alt: latest.alt,
+      artworkTheme: latest.artworkTheme || 'community',
+      caption: latest.caption,
+      assetKey: undefined,
+      url: undefined,
       cloudinaryPublicId: undefined,
     };
     onChange(clearedImage);
@@ -155,9 +190,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <label className="block text-sm font-semibold text-[#234B38]">{label}</label>
-        <span className="text-xs text-[#777D78]">{helperText}</span>
+        <span className="text-xs text-[#777D78] text-right">{helperText}</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
@@ -188,7 +223,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           <input
             ref={inputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/jpg,image/png,image/webp"
             onChange={handleFileSelect}
             className="hidden"
           />
@@ -247,7 +282,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
             <input
               type="text"
               value={value.alt}
-              onChange={(e) => onChange({ ...value, alt: e.target.value })}
+              onChange={(e) => onChange({ ...valueRef.current, alt: e.target.value })}
               placeholder="Deskripsi singkat isi foto..."
               className="w-full px-3 py-2 text-xs bg-white border border-[#252B28]/15 rounded-lg text-[#252B28] focus:border-[#376B4D] focus:outline-none"
             />

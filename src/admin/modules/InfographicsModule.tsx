@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { useVillageData } from '../../context/VillageDataContext';
 import { slugifyText } from '../../lib/mediaUtils';
@@ -20,8 +20,10 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
     'age'
   );
   const [saving, setSaving] = useState(false);
+  const isDirtyRef = useRef(false);
 
   useEffect(() => {
+    if (isDirtyRef.current) return;
     setForm(structuredClone(adminData.infographics));
   }, [adminData.infographics]);
 
@@ -29,7 +31,9 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
     e.preventDefault();
     setSaving(true);
     try {
-      await saveInfographics(form);
+      const saved = await saveInfographics(form);
+      isDirtyRef.current = false;
+      setForm(structuredClone(saved));
       onToast({ type: 'success', text: 'Data infografis dan statistik berhasil diperbarui.' });
     } catch (err) {
       onToast({
@@ -46,6 +50,7 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
     idx: number,
     patch: Partial<DemographicGroup>
   ) => {
+    isDirtyRef.current = true;
     setForm((prev) => {
       const nextList = [...prev[key]];
       nextList[idx] = { ...nextList[idx], ...patch };
@@ -56,6 +61,7 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
   const addDemoRow = (
     key: 'ageDistribution' | 'livelihoodDistribution' | 'educationDistribution'
   ) => {
+    isDirtyRef.current = true;
     setForm((prev) => ({
       ...prev,
       [key]: [...prev[key], { label: 'Kategori Baru', count: 0, percentage: 0 }],
@@ -66,6 +72,7 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
     key: 'ageDistribution' | 'livelihoodDistribution' | 'educationDistribution',
     idx: number
   ) => {
+    isDirtyRef.current = true;
     setForm((prev) => ({
       ...prev,
       [key]: prev[key].filter((_, i) => i !== idx),
@@ -80,7 +87,13 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
         : 'educationDistribution';
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
+    <form
+      onSubmit={handleSave}
+      onChangeCapture={() => {
+        isDirtyRef.current = true;
+      }}
+      className="space-y-6"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-[#234B38]">Infografis &amp; Statistik Wilayah</h2>
@@ -106,7 +119,8 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
           </h3>
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              isDirtyRef.current = true;
               setForm({
                 ...form,
                 summaryStats: [
@@ -121,8 +135,8 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
                     isPrototype: false,
                   },
                 ],
-              })
-            }
+              });
+            }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#252B28]/15 text-xs font-semibold text-[#234B38] hover:bg-[#F7F6F0] self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -228,12 +242,13 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
                   </div>
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      isDirtyRef.current = true;
                       setForm({
                         ...form,
                         summaryStats: form.summaryStats.filter((_, i) => i !== idx),
-                      })
-                    }
+                      });
+                    }}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[#DC2626] hover:bg-[#DC2626]/10"
                     aria-label={`Hapus indikator ${stat.label}`}
                   >
@@ -411,12 +426,13 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
                   <div className="md:col-span-1 text-right">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        isDirtyRef.current = true;
                         setForm({
                           ...form,
                           padukuhanList: form.padukuhanList.filter((_, i) => i !== idx),
-                        })
-                      }
+                        });
+                      }}
                       className="p-2 rounded-lg text-[#DC2626] hover:bg-[#DC2626]/10"
                       aria-label="Hapus padukuhan"
                     >
@@ -474,7 +490,8 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
 
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                isDirtyRef.current = true;
                 setForm({
                   ...form,
                   padukuhanList: [
@@ -490,8 +507,8 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
                       isPrototype: false,
                     },
                   ],
-                })
-              }
+                });
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#252B28]/15 text-xs font-semibold text-[#234B38] hover:bg-[#F7F6F0]"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
