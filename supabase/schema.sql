@@ -313,6 +313,145 @@ create index if not exists idx_gallery_public_published
   on public.gallery_photos (status, is_prototype, published_timestamp desc);
 
 -- ----------------------------------------------------------------------------
+-- 9B. MIGRASI KOLOM TAMBAHAN UNTUK DATABASE YANG SUDAH ADA (IDEMPOTEN)
+-- ----------------------------------------------------------------------------
+alter table public.village_profile
+  add column if not exists tagline text not null default '',
+  add column if not exists short_description text not null default '',
+  add column if not exists geography_overview text not null default '',
+  add column if not exists area_overview text not null default '',
+  add column if not exists history_summary text not null default '',
+  add column if not exists history_paragraphs jsonb not null default '[]'::jsonb,
+  add column if not exists vision text not null default '',
+  add column if not exists missions jsonb not null default '[]'::jsonb,
+  add column if not exists boundaries jsonb not null default '[]'::jsonb,
+  add column if not exists office_address text not null default '',
+  add column if not exists service_hours text not null default '',
+  add column if not exists contact_phone text not null default '',
+  add column if not exists contact_email text not null default '',
+  add column if not exists contact_website text not null default '',
+  add column if not exists lurah_name text not null default '',
+  add column if not exists lurah_position text not null default 'Lurah Monggol',
+  add column if not exists lurah_message text not null default '',
+  add column if not exists lurah_extended_message jsonb not null default '[]'::jsonb,
+  add column if not exists lurah_photo_url text,
+  add column if not exists lurah_photo_caption text not null default '',
+  add column if not exists lurah_cloudinary_public_id text,
+  add column if not exists hero_photo_url text,
+  add column if not exists hero_photo_alt text not null default '',
+  add column if not exists hero_cloudinary_public_id text,
+  add column if not exists area_photo_url text,
+  add column if not exists area_photo_alt text not null default '',
+  add column if not exists area_photo_caption text not null default '',
+  add column if not exists area_cloudinary_public_id text,
+  add column if not exists is_published boolean not null default false,
+  add column if not exists internal_notes text,
+  add column if not exists updated_by uuid references auth.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.officials
+  add column if not exists duties_summary text not null default '',
+  add column if not exists photo_url text,
+  add column if not exists cloudinary_public_id text,
+  add column if not exists display_order integer not null default 0,
+  add column if not exists status text not null default 'draft',
+  add column if not exists published_timestamp timestamptz,
+  add column if not exists is_prototype boolean not null default false,
+  add column if not exists created_by uuid references auth.users(id) on delete set null,
+  add column if not exists updated_by uuid references auth.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.potentials
+  add column if not exists short_description text not null default '',
+  add column if not exists full_description text not null default '',
+  add column if not exists highlights jsonb not null default '[]'::jsonb,
+  add column if not exists location_note text not null default '',
+  add column if not exists image_url text,
+  add column if not exists cloudinary_public_id text,
+  add column if not exists image_alt text not null default '',
+  add column if not exists status text not null default 'draft',
+  add column if not exists published_timestamp timestamptz,
+  add column if not exists is_prototype boolean not null default false,
+  add column if not exists created_by uuid references auth.users(id) on delete set null,
+  add column if not exists updated_by uuid references auth.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.tourism_spots
+  add column if not exists location_label text not null default '',
+  add column if not exists maps_url text,
+  add column if not exists short_description text not null default '',
+  add column if not exists editorial_narrative text not null default '',
+  add column if not exists highlights jsonb not null default '[]'::jsonb,
+  add column if not exists best_visit_time text not null default '',
+  add column if not exists image_url text,
+  add column if not exists cloudinary_public_id text,
+  add column if not exists image_alt text not null default '',
+  add column if not exists status text not null default 'draft',
+  add column if not exists published_timestamp timestamptz,
+  add column if not exists is_prototype boolean not null default false,
+  add column if not exists created_by uuid references auth.users(id) on delete set null,
+  add column if not exists updated_by uuid references auth.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.news_articles
+  add column if not exists kind text not null default 'Berita',
+  add column if not exists published_at text not null default '',
+  add column if not exists published_timestamp timestamptz,
+  add column if not exists read_time text not null default '3 menit baca',
+  add column if not exists author_name text not null default 'Admin Kalurahan',
+  add column if not exists author_id uuid references auth.users(id) on delete set null,
+  add column if not exists excerpt text not null default '',
+  add column if not exists content jsonb not null default '[]'::jsonb,
+  add column if not exists status text not null default 'draft',
+  add column if not exists featured boolean not null default false,
+  add column if not exists image_url text,
+  add column if not exists cloudinary_public_id text,
+  add column if not exists image_alt text not null default '',
+  add column if not exists image_caption text,
+  add column if not exists is_prototype boolean not null default false,
+  add column if not exists created_by uuid references auth.users(id) on delete set null,
+  add column if not exists updated_by uuid references auth.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.umkm_products
+  add column if not exists short_description text not null default '',
+  add column if not exists story text not null default '',
+  add column if not exists availability_note text not null default '',
+  add column if not exists contact_info text,
+  add column if not exists location_address text,
+  add column if not exists padukuhan_id uuid references public.padukuhan(id) on delete set null,
+  add column if not exists image_url text,
+  add column if not exists cloudinary_public_id text,
+  add column if not exists image_alt text not null default '',
+  add column if not exists status text not null default 'draft',
+  add column if not exists published_timestamp timestamptz,
+  add column if not exists is_prototype boolean not null default false,
+  add column if not exists created_by uuid references auth.users(id) on delete set null,
+  add column if not exists updated_by uuid references auth.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.gallery_photos
+  add column if not exists date_label text not null default '',
+  add column if not exists caption text not null default '',
+  add column if not exists photographer text not null default 'Admin Kalurahan',
+  add column if not exists aspect text not null default 'wide',
+  add column if not exists cloudinary_public_id text,
+  add column if not exists image_alt text not null default '',
+  add column if not exists status text not null default 'draft',
+  add column if not exists published_timestamp timestamptz,
+  add column if not exists is_prototype boolean not null default false,
+  add column if not exists created_by uuid references auth.users(id) on delete set null,
+  add column if not exists updated_by uuid references auth.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+-- ----------------------------------------------------------------------------
 -- 10. FUNGSI HELPER OTORISASI & UTILITAS
 -- ----------------------------------------------------------------------------
 create or replace function public.is_kalurahan_admin()
@@ -1202,3 +1341,5 @@ grant select on public.public_tourism_spots to anon, authenticated, service_role
 grant select on public.public_news_articles to anon, authenticated, service_role;
 grant select on public.public_umkm_products to anon, authenticated, service_role;
 grant select on public.public_gallery_photos to anon, authenticated, service_role;
+
+notify pgrst, 'reload schema';

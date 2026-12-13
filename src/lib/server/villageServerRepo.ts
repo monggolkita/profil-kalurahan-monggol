@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { INITIAL_VILLAGE_DB } from '@/src/data/monggolData';
+import { INITIAL_VILLAGE_DB, REAL_MONGGOL_PADUKUHAN } from '@/src/data/monggolData';
 import type {
   AdminUser,
   GalleryPhoto,
@@ -42,6 +42,112 @@ export type PublishableTable =
 const SITE_MEDIA_HERO_ID = '__site_media_hero__';
 const SITE_MEDIA_AREA_ID = '__site_media_area__';
 const SITE_MEDIA_IDS = new Set([SITE_MEDIA_HERO_ID, SITE_MEDIA_AREA_ID]);
+const LEGACY_DUMMY_PADUKUHAN_RE = /^Padukuhan Monggol (?:I|II|III|IV|V|VI|VII|VIII|IX|X)$/i;
+
+async function ensureRealMonggolPadukuhanInSupabase(
+  supabase: SupabaseClient,
+  existingRows: Record<string, unknown>[],
+  umkmRows: Record<string, unknown>[]
+): Promise<Record<string, unknown>[]> {
+  const seedRows = REAL_MONGGOL_PADUKUHAN.map((pad, idx) => ({
+    slug: pad.slug || sanitizeSlug(pad.namePlaceholder),
+    name: pad.namePlaceholder,
+    households_estimate: pad.householdsEstimate,
+    population_estimate: pad.populationEstimate,
+    main_focus: pad.mainFocus,
+    display_order: idx + 1,
+    is_active: true,
+    is_prototype: false,
+  }));
+
+  if (existingRows.length === 0) {
+    await supabase
+      .from('padukuhan')
+      .upsert(seedRows, { onConflict: 'slug', ignoreDuplicates: true });
+    const { data: reloaded } = await supabase
+      .from('padukuhan')
+      .select('*')
+      .order('display_order', { ascending: true });
+    return (reloaded as Record<string, unknown>[] | null) || existingRows;
+  }
+
+  const allLegacyDummy = existingRows.every((r) =>
+    LEGACY_DUMMY_PADUKUHAN_RE.test(String(r.name || '').trim())
+  );
+  if (!allLegacyDummy) {
+    return existingRows;
+  }
+
+  const legacyIds = new Set(existingRows.map((r) => String(r.id)));
+  const hasReferencedUmkm = umkmRows.some(
+    (u) => u.padukuhan_id && legacyIds.has(String(u.padukuhan_id))
+  );
+  if (hasReferencedUmkm) {
+    return existingRows;
+  }
+
+  const { error: delErr } = await supabase
+    .from('padukuhan')
+    .delete()
+    .in('id', Array.from(legacyIds));
+  if (delErr) {
+    return existingRows;
+  }
+
+  await supabase
+    .from('padukuhan')
+    .upsert(seedRows, { onConflict: 'slug', ignoreDuplicates: true });
+  const { data: reloaded } = await supabase
+    .from('padukuhan')
+    .select('*')
+    .order('display_order', { ascending: true });
+  return (reloaded as Record<string, unknown>[] | null) || existingRows;
+}
+
+async function resolveSupabasePadukuhanId(
+  supabase: SupabaseClient,
+  rawPadukuhanId?: string
+): Promise<string | null> {
+  const clean = rawPadukuhanId?.trim();
+  if (!clean) return null;
+  if (UUID_REGEX.test(clean)) return clean;
+
+  const matched = REAL_MONGGOL_PADUKUHAN.find(
+    (p) => p.id === clean || p.slug === clean
+  );
+  const targetSlug = matched?.slug || sanitizeSlug(clean);
+  if (!targetSlug) return null;
+
+  const { data: existing } = await supabase
+    .from('padukuhan')
+    .select('id')
+    .eq('slug', targetSlug)
+    .maybeSingle();
+  if (existing?.id) return String(existing.id);
+
+  if (matched) {
+    const { data: created } = await supabase
+      .from('padukuhan')
+      .upsert(
+        {
+          slug: matched.slug || targetSlug,
+          name: matched.namePlaceholder,
+          households_estimate: matched.householdsEstimate,
+          population_estimate: matched.populationEstimate,
+          main_focus: matched.mainFocus,
+          display_order: REAL_MONGGOL_PADUKUHAN.indexOf(matched) + 1,
+          is_active: true,
+          is_prototype: false,
+        },
+        { onConflict: 'slug' }
+      )
+      .select('id')
+      .maybeSingle();
+    if (created?.id) return String(created.id);
+  }
+
+  return null;
+}
 
 const OPTIONAL_SUPABASE_COLUMNS = new Set([
   'lurah_photo_caption',
@@ -673,6 +779,12 @@ async function fetchAdminFromSupabase(supabase: SupabaseClient): Promise<Village
   const heroMediaRow = rawStats.find((s) => String(s.id) === SITE_MEDIA_HERO_ID) || null;
   const areaMediaRow = rawStats.find((s) => String(s.id) === SITE_MEDIA_AREA_ID) || null;
 
+  const resolvedPadukuhanRows = await ensureRealMonggolPadukuhanInSupabase(
+    supabase,
+    (padukuhanRes.data || []) as Record<string, unknown>[],
+    (umkmRes.data || []) as Record<string, unknown>[]
+  );
+
   return {
     profile: mapProfileRow(
       (profileRes.data as Record<string, unknown> | null) || null,
@@ -703,7 +815,7 @@ async function fetchAdminFromSupabase(supabase: SupabaseClient): Promise<Village
       educationDistribution: demos
         .filter((d) => d.category === 'education')
         .map(({ label, count, percentage }) => ({ label, count, percentage })),
-      padukuhanList: (padukuhanRes.data || []).map((pad) => ({
+      padukuhanList: resolvedPadukuhanRows.map((pad) => ({
         id: String(pad.id),
         slug: pad.slug ? String(pad.slug) : undefined,
         namePlaceholder: String(pad.name),
@@ -1938,6 +2050,8 @@ export async function createUmkmServer(
     const supabase = createSupabaseAuthedClient(token);
     if (!supabase) throw new Error('DB_UNAVAILABLE: Koneksi Supabase tidak tersedia.');
 
+    const resolvedPadukuhanId = await resolveSupabasePadukuhanId(supabase, body.padukuhanId);
+
     const { data, error } = await mutateWithOptionalColumnRetry(
       {
         slug,
@@ -1949,7 +2063,7 @@ export async function createUmkmServer(
         availability_note: body.availabilityNote?.trim() || 'Tersedia di pelaku UMKM setempat',
         contact_info: body.contactInfo?.trim() || null,
         location_address: body.locationAddress?.trim() || null,
-        padukuhan_id: body.padukuhanId && UUID_REGEX.test(body.padukuhanId) ? body.padukuhanId : null,
+        padukuhan_id: resolvedPadukuhanId,
         image_url: safeUrl || null,
         cloudinary_public_id: body.image?.cloudinaryPublicId || null,
         image_alt: body.image?.alt || body.name.trim(),
@@ -2015,7 +2129,7 @@ export async function updateUmkmServer(
     if (body.contactInfo !== undefined) row.contact_info = body.contactInfo || null;
     if (body.locationAddress !== undefined) row.location_address = body.locationAddress || null;
     if (body.padukuhanId !== undefined) {
-      row.padukuhan_id = body.padukuhanId && UUID_REGEX.test(body.padukuhanId) ? body.padukuhanId : null;
+      row.padukuhan_id = await resolveSupabasePadukuhanId(supabase, body.padukuhanId);
     }
     if (body.status !== undefined) row.status = body.status;
     if (body.isPrototype !== undefined) row.is_prototype = body.isPrototype;

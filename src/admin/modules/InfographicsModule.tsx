@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { useVillageData } from '../../context/VillageDataContext';
+import { REAL_MONGGOL_PADUKUHAN } from '../../data/monggolData';
 import { slugifyText } from '../../lib/mediaUtils';
 import type { DemographicGroup, InfographicsData } from '../../types/village';
 import type { ToastMessage } from '../components/ToastBanner';
@@ -488,32 +489,66 @@ export const InfographicsModule: React.FC<InfographicsModuleProps> = ({ onToast 
               </div>
             ))}
 
-            <button
-              type="button"
-              onClick={() => {
-                isDirtyRef.current = true;
-                setForm({
-                  ...form,
-                  padukuhanList: [
-                    ...form.padukuhanList,
-                    {
-                      id: `pad-${Date.now()}`,
-                      slug: `padukuhan-baru-${form.padukuhanList.length + 1}`,
-                      namePlaceholder: 'Padukuhan Baru',
-                      householdsEstimate: 0,
-                      populationEstimate: 0,
-                      mainFocus: 'Pertanian & Masyarakat',
-                      isActive: true,
-                      isPrototype: false,
-                    },
-                  ],
-                });
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#252B28]/15 text-xs font-semibold text-[#234B38] hover:bg-[#F7F6F0]"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Tambah Padukuhan</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  isDirtyRef.current = true;
+                  setForm({
+                    ...form,
+                    padukuhanList: [
+                      ...form.padukuhanList,
+                      {
+                        id: `pad-${Date.now()}`,
+                        slug: `padukuhan-baru-${form.padukuhanList.length + 1}`,
+                        namePlaceholder: 'Padukuhan Baru',
+                        householdsEstimate: 0,
+                        populationEstimate: 0,
+                        mainFocus: 'Pertanian & Masyarakat',
+                        isActive: true,
+                        isPrototype: false,
+                      },
+                    ],
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#252B28]/15 text-xs font-semibold text-[#234B38] hover:bg-[#F7F6F0]"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Tambah Padukuhan</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  isDirtyRef.current = true;
+                  const existingBySlug = new Map(
+                    form.padukuhanList.map((p) => [
+                      (p.slug || slugifyText(p.namePlaceholder)).toLowerCase(),
+                      p,
+                    ])
+                  );
+                  const mergedOfficial = REAL_MONGGOL_PADUKUHAN.map((official) => {
+                    const existing = existingBySlug.get(
+                      (official.slug || slugifyText(official.namePlaceholder)).toLowerCase()
+                    );
+                    return existing
+                      ? { ...existing, namePlaceholder: official.namePlaceholder }
+                      : { ...official };
+                  });
+                  setForm({
+                    ...form,
+                    padukuhanList: mergedOfficial,
+                  });
+                  onToast({
+                    type: 'success',
+                    text: 'Daftar 9 padukuhan resmi Monggol dimuat. Klik Simpan Perubahan untuk menyimpan.',
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#EAECE2] hover:bg-[#DDE1D2] text-xs font-semibold text-[#234B38]"
+              >
+                <span>Gunakan 9 Padukuhan Resmi Monggol</span>
+              </button>
+            </div>
           </div>
         )}
       </section>

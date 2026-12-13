@@ -7,6 +7,4 @@ coverage/
 .env*
 !.env.example
 .data/
-.next/
-node_modules/
-.env.local
+.next/ 

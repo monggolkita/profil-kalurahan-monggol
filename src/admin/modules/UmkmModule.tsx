@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { MediaImage } from '../../components/MediaImage';
 import { useVillageData } from '../../context/VillageDataContext';
+import { REAL_MONGGOL_PADUKUHAN } from '../../data/monggolData';
 import { isSafeHttpUrl, slugifyText } from '../../lib/mediaUtils';
 import type { UmkmProduct, VillageImageRef } from '../../types/village';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
@@ -56,6 +57,14 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<UmkmProduct | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const padukuhanOptions = useMemo(
+    () =>
+      adminData.infographics.padukuhanList.length > 0
+        ? adminData.infographics.padukuhanList
+        : REAL_MONGGOL_PADUKUHAN,
+    [adminData.infographics.padukuhanList]
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -304,7 +313,7 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
                 className="w-full px-3.5 py-2.5 bg-white border border-[#252B28]/15 rounded-lg text-sm"
               >
                 <option value="">-- Tidak dipilih --</option>
-                {adminData.infographics.padukuhanList.map((pad) => (
+                {padukuhanOptions.map((pad) => (
                   <option key={pad.id} value={pad.id}>
                     {pad.namePlaceholder}
                   </option>
@@ -385,14 +394,21 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
         </div>
 
         <div className="divide-y divide-[#252B28]/10">
-          {filtered.map((item) => (
+          {filtered.map((item) => {
+            const padukuhanName = padukuhanOptions.find(
+              (p) => p.id === item.padukuhanId || p.slug === item.padukuhanId
+            )?.namePlaceholder;
+            return (
             <div key={item.id} className="p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
                 <div className="w-16 aspect-[4/3] rounded-lg overflow-hidden shrink-0">
                   <MediaImage image={item.image} className="w-full h-full" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#376B4D]">{item.category}</div>
+                  <div className="text-xs font-semibold text-[#376B4D]">
+                    {item.category}
+                    {padukuhanName ? ` · ${padukuhanName}` : ''}
+                  </div>
                   <div className="text-sm font-bold text-[#234B38] truncate">{item.name}</div>
                   <div className="text-xs text-[#777D78] truncate">
                     {item.businessNamePlaceholder} · {item.contactInfo || 'Kontak belum diisi'}
@@ -424,7 +440,8 @@ export const UmkmModule: React.FC<UmkmModuleProps> = ({ onToast }) => {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

@@ -18,6 +18,14 @@ const CATEGORIES: ('Semua' | UmkmProduct['category'])[] = [
 export const UmkmPage: React.FC = () => {
   const { publicData } = useVillageData();
   const products = publicData.umkmProducts;
+  const padukuhanMap = useMemo(() => {
+    const map = new Map<string, string>();
+    publicData.infographics.padukuhanList.forEach((p) => {
+      map.set(p.id, p.namePlaceholder);
+      if (p.slug) map.set(p.slug, p.namePlaceholder);
+    });
+    return map;
+  }, [publicData.infographics.padukuhanList]);
   const [category, setCategory] = useState<'Semua' | UmkmProduct['category']>('Semua');
   const [selectedProduct, setSelectedProduct] = useState<UmkmProduct | null>(null);
 
@@ -73,7 +81,12 @@ export const UmkmPage: React.FC = () => {
 
                 <div className="p-6 flex flex-col justify-between flex-1">
                   <div>
-                    <div className="text-xs font-semibold text-[#376B4D]">{product.category}</div>
+                    <div className="text-xs font-semibold text-[#376B4D]">
+                      {product.category}
+                      {product.padukuhanId && padukuhanMap.get(product.padukuhanId)
+                        ? ` · ${padukuhanMap.get(product.padukuhanId)}`
+                        : ''}
+                    </div>
                     <h2 className="text-lg font-bold text-[#234B38] mt-1">{product.name}</h2>
                     <p className="text-xs text-[#777D78] mt-0.5">{product.businessNamePlaceholder}</p>
                     <p className="text-sm text-[#252B28]/80 leading-relaxed mt-3">
@@ -140,6 +153,12 @@ export const UmkmPage: React.FC = () => {
                   <div className="flex items-center gap-2 text-[#252B28]">
                     <Phone className="w-3.5 h-3.5 text-[#376B4D] shrink-0" aria-hidden="true" />
                     <span>{selectedProduct.contactInfo}</span>
+                  </div>
+                )}
+                {selectedProduct.padukuhanId && padukuhanMap.get(selectedProduct.padukuhanId) && (
+                  <div className="flex items-center gap-2 text-[#252B28]">
+                    <MapPin className="w-3.5 h-3.5 text-[#376B4D] shrink-0" aria-hidden="true" />
+                    <span>Asal: {padukuhanMap.get(selectedProduct.padukuhanId)}</span>
                   </div>
                 )}
                 {selectedProduct.locationAddress && (
